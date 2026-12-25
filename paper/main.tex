@@ -1,0 +1,777 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=0.75in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+\emergencystretch=2em
+\renewcommand{\_}{\textunderscore\allowbreak}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{6pt plus 2pt minus 2pt}%
+  \setlength{\belowdisplayskip}{6pt plus 2pt minus 2pt}%
+}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\BH}{\mathrm{BH}}
+\newcommand{\LW}{\mathcal{LW}}
+\newcommand{\Ent}{\mathrm{Ent}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\ImPart}{\operatorname{Im}}
+
+\title{Scale-Invariant Real Bohnenblust--Hille Inequalities on the Boolean Hypercube and Gaussian Space}
+\author{Gemini Neon (xhigh) and Alex (asystemoffields)}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Classical Bohnenblust--Hille inequalities bound $\ell^{2m/(m+1)}$ norms of degree-$m$ Fourier--Walsh coefficients of polynomials by their $L^\infty$ norm and depend on a global degree truncation. We study a scale-invariant, unbounded counterpart on both the Boolean hypercube $Q_n = \{-1,1\}^n$ and $d$-dimensional standard Gaussian space $(\R^d, \gamma_d)$, replacing $\|f\|_\infty^2$ by the squared $L^2(\ell^1)$-gradient functional $S_{1,2}(f) = \E\bigl[\bigl(\sum_i |D_i f|\bigr)^2\bigr]$ with no boundedness, Booleanity, or degree-truncation assumptions.
+
+On $Q_n$, we prove the following results unconditionally for all $n \ge 1$ and all real-valued $f : Q_n \to \R$, with complete, zero-external-hypothesis formalizations in Lean~4 (\texttt{v4.33.1}):
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item \emph{Tensorization reduction:} Any dimension-free bound $\BH(g) \le C_0 S_{1,2}(g)$ for unit-$L^2$ real functions implies $H(f) \le I(f)\bigl(1 + \ln C_0 + 2\ln(J_{\mathrm{real}}(f)/I(f))\bigr)$ for all unit-$L^2$ real $f$ with $I(f) > 0$, where $J_{\mathrm{real}}(f) = \E[|f|\sum_i |D_i f|] \ge I(f)$ (recovering $H(f) \le (1 + \ln C_0)I(f)$ for Boolean $f$).
+  \item \emph{Fixed-degree and sharp biased degree-$2$ bounds:} $\BH_2(f) \le 180\,S_{1,2}(f)$, $\BH_3(f) \le 1627\,S_{1,2}(f)$, and $\BH_4(f) \le 8841\,S_{1,2}(f)$; moreover, via a heavy/light unimodular phase-Riesz decomposition, the biased degree-$2$ functional satisfies $F_2(q; f) \le 4275\sqrt{q}\,S_{1,2}(f)$ for all $q \in (0, 1]$ and $\LW_2(f) \le 8550\,S_{1,2}(f)$ (tightened numerically to $1067.1\sqrt{q}$ and $920.6\,S_{1,2}(f)$).
+  \item \emph{Quasi-polynomial all-degree and all-noise bounds:} Pairing an elementary $p$-biased $(2,4)$ Bonami inequality at $\eta_4(q) = q^{1/4}/\sqrt{3}$ with a multi-step hypergraph-Shearer jump yields $\BH_m(f) \le 4275\,(8m)^{3\lceil\log_2 m\rceil} S_{1,2}(f)$ for all $m \ge 1$ (optimized to $\exp((\frac{3}{4}\ln 2 + o(1))(\log_2 m)^2)$) and $\BH(T_\rho f) \le C_\rho S_{1,2}(f)$ for every $\rho \in (0, 1)$.
+\end{enumerate}
+In continuous Gaussian space $(\R^d, \gamma_d)$, we provide complete analytic proofs of: (iv)~exact constant-$1$ block-CLT transfer from $Q_{dK}$ to $\gamma_d$; (v)~a Stein integration-by-parts degree-$2$ bound $\BH_{\gamma_d,2}(F) \le 16.413\,S_{1,2}^{\gamma_d}(F)$; (vi)~an exact Ornstein--Uhlenbeck heat-flow identity telescoping to the polynomial all-degree bounds $\LW_m^{\gamma_d}(F) \le 8.207\,m(m-1)\,S_{1,2}^{\gamma_d}(F)$ and $\BH_{\gamma_d,m}(F) \le 8.207\,m^2(m-1)\,S_{1,2}^{\gamma_d}(F)$ for all $F \in H^1(\gamma_d)$ and all $m \ge 2$; and (vii)~uniform boundedness of the one-dimensional tensor-limit functional $T_{\gamma_1}(\phi) \le C_{\mathrm{1D}}$, paired with a shifted-step witness attaining $T_{\gamma_1} > 10.166$.
+\end{abstract}
+
+\section{Introduction, Conventions, and Main Results}
+
+In 1931, Bohnenblust and Hille~\cite{BohnenblustHille1931} proved that every homogeneous degree-$m$ multilinear form on $\C^n$ obeys an $\ell^{2m/(m+1)}$ coefficient bound controlled by its supremum norm with a dimension-free constant depending only on $m$. A series of advances established hypercontractive subexponential growth of the polynomial Bohnenblust--Hille constant~\cite{DefantFrerick2011} and then polynomial growth in the degree~\cite{BayartPellegrino2014}. On the Boolean hypercube $Q_n = \{-1, 1\}^n$, Defant, Masty{\l}o, and P\'erez~\cite{DefantMastyloPerez2019} proved subexponential Boolean Bohnenblust--Hille bounds for degree-$\le m$ functions $f : Q_n \to \C$, recently sharpened to polynomial growth $O_\varepsilon(m^{3/2 + 1/\ln 2 + \varepsilon})$ by Slote, Tseng, and Volberg~\cite{SloteTsengVolberg2026} and $O(m^{5/2}(1+\ln m)^3)$ for finite local systems by Barbosa, N\'u\~nez-Alarc\'on, Pellegrino, and Raposo~Jr.~\cite{Barbosa2026}.
+
+All of these classical inequalities control the spectral $\ell^{2m/(m+1)}$ norm by $\|f\|_\infty$ and require a global degree bound $m$: for arbitrary unbounded or high-degree functions, $\|f\|_\infty$ does not scale with individual coordinate variations. In this paper we develop a distinct \emph{scale-invariant, gradient-controlled} Bohnenblust--Hille theory for arbitrary real-valued functions on $Q_n$ and $(\R^d, \gamma_d)$, replacing $\|f\|_\infty^2$ by the $L^2(\ell^1)$ gradient energy $S_{1,2}(f) = \E\bigl[\bigl(\sum_i |D_i f|\bigr)^2\bigr]$ (which connects directly to the Friedgut--Kalai Fourier entropy--influence conjecture~\cite{FriedgutKalai1996} via \Cref{thm:tensor-fei}). Every inequality below is homogeneous of degree $2$ in $f$ and requires neither $\|f\|_\infty \le 1$, nor Boolean values, nor any bound on $\deg(f)$.
+
+\subsection{Conventions and Notation}
+
+We fix the following textbook conventions throughout the paper.
+
+\paragraph{Discrete hypercube.} Equip $Q_n = \{-1,1\}^n$ with the uniform probability measure. For $f : Q_n \to \R$:
+\begin{itemize}[nosep]
+  \item \emph{Walsh--Fourier expansion:} $\chi_S(x) = \prod_{i \in S} x_i$ for $S \subseteq [n] = \{1,\dots,n\}$, $\hat f(S) = \E[f\chi_S]$, and $\|f\|_2^2 = \E[f^2] = \sum_{S \subseteq [n]} \hat f(S)^2$.
+  \item \emph{Discrete derivatives and gradient norms:} $D_i f(x) = \frac{1}{2}(f(x) - f(x^{\oplus i}))$, where $x^{\oplus i}$ flips the $i$-th coordinate. The coordinate influence is $I_i(f) = \E[(D_i f)^2]$, the total influence is $I(f) = \sum_{i=1}^n I_i(f) = \sum_S |S|\hat f(S)^2$, and the two real gradient energies are
+  \[
+    J_{\mathrm{real}}(f) \;:=\; \E_x\!\left[|f(x)| \sum_{i=1}^n |D_i f(x)|\right], \qquad
+    S_{1,2}(f) \;:=\; \E_x\!\left[\left(\sum_{i=1}^n |D_i f(x)|\right)^2\right].
+  \]
+  \item \emph{Fourier entropy (in nats):} Writing $\eta(u) := -u\ln u$ for $u > 0$ and $\eta(0) := 0$, for any $f$ with $\|f\|_2^2 = 1$ we set $H(f) := \sum_{S \subseteq [n]} \eta(\hat f(S)^2)$.
+  \item \emph{Scale-invariant Bohnenblust--Hille and biased Loomis--Whitney functionals:} For $m \ge 1$ and $p_m := \frac{2m}{m+1}$,
+  \[
+    \BH_m(f) \;:=\; m(m!)^{1/m}\left(\sum_{|S|=m} |\hat f(S)|^{p_m}\right)^{2/p_m}, \qquad
+    \BH(f) \;:=\; \sum_{m=1}^n \BH_m(f).
+  \]
+  For $\rho \in [-1, 1]$, the Bonami--Beckner noise operator is $T_\rho f(x) = \sum_S \rho^{|S|}\hat f(S)\chi_S(x) = \E_{y \sim \nu_{\rho,x}}[f(y)]$, where $\nu_{\rho,x}(y) = \prod_{i=1}^n \frac{1 + \rho x_i y_i}{2}$. For $q \in [0, 1]$ and $R \subseteq [n]$, set $\partial_R f(x) := \sum_{S \supseteq R} \hat f(S)\chi_{S\setminus R}(x)$ and $u_R(q, x) := (T_{\sqrt{1-q}}\partial_R f)(x)$. Define
+  \[
+    F_m(q; f) \;:=\; m(m!)^{1/m} q^m \,\E_x\!\left[\left(\sum_{|R|=m} |u_R(q,x)|^{p_m}\right)^{2/p_m}\right], \qquad
+    \LW_r(f) \;:=\; \int_0^1 \frac{F_r(q; f)}{q}\,dq.
+  \]
+  Note that $F_m(1; f) = \BH_m(f)$ and $F_m(q; f)/q$ extends continuously to $q = 0$ for all $m \ge 1$. Under $\nu_{\rho,x}$ with $\rho = \sqrt{1-q}$ ($q \in (0,1]$), the orthonormal coordinate basis is $\psi_S^{(q,x)}(y) = \prod_{i\in S} \phi_i^{(q,x)}(y_i)$ with $\phi_i^{(q,x)}(y_i) = (y_i - \rho x_i)/\sqrt{q}$, biased coefficients are $\hat f_{\nu_{\rho,x}}(S) = \E_{\nu_{\rho,x}}[f\psi_S^{(q,x)}] = q^{|S|/2} u_S(q,x)$, and the localized gradient energy is $S_{1,2}^{(D)}(f; \nu_{\rho,x}) := q\,\E_{y \sim \nu_{\rho,x}}\bigl[(\sum_{i=1}^n |D_i f(y)|)^2\bigr]$, which satisfies $\E_x[S_{1,2}^{(D)}(f; \nu_{\rho,x})] = q\,S_{1,2}(f)$.
+\end{itemize}
+
+\paragraph{Continuous Gaussian space.} Equip $\R^d$ with the standard Gaussian measure $\gamma_d(dz) = (2\pi)^{-d/2} e^{-\|z\|_2^2/2}\,dz$. Let $h_k(z) = \mathrm{He}_k(z)/\sqrt{k!}$ be the orthonormal probabilists' Hermite polynomials ($h_k' = \sqrt{k}\,h_{k-1}$), and for $\alpha \in \N^d$ set $h_\alpha(z) = \prod_{j=1}^d h_{\alpha_j}(z_j)$ and $c_\alpha(F) = \E_{\gamma_d}[F h_\alpha]$. For $F \in H^1(\gamma_d)$, define $I_{\gamma_d}(F) = \E_{\gamma_d}[\|\nabla F\|_2^2] = \sum_\alpha |\alpha| c_\alpha^2$, $J_{\gamma_d}(F) = \E_{\gamma_d}[|F|\|\nabla F\|_1]$, $S_{1,2}^{\gamma_d}(F) = \E_{\gamma_d}[\|\nabla F\|_1^2]$, and the Ornstein--Uhlenbeck semigroup $(P_t F)(x) = \E_{W \sim \gamma_d}[F(e^{-t}x + \sqrt{1-e^{-2t}}\,W)]$. For $m \ge 1$ and $q = 1 - e^{-2t} \in (0, 1]$, set
+\[
+  \BH_{\gamma_d,m}(F) \;:=\; m\left(\sum_{|\alpha|=m} \binom{m}{\alpha}^{\frac{1}{m+1}} |c_\alpha|^{\frac{2m}{m+1}}\right)^{\frac{m+1}{m}}
+  \;=\; \frac{1}{(m-1)!}\left(\sum_{i_1,\dots,i_m=1}^d \big|\E_{\gamma_d}[\partial_{i_1}\cdots\partial_{i_m} F]\big|^{p_m}\right)^{2/p_m},
+\]
+and define $F_r^{\gamma_d}(q; F) := \frac{q^r}{(r-1)!}\E_{x\sim\gamma_d}\bigl[\bigl(\sum_{|\alpha|=r}\binom{r}{\alpha}|P_t\partial^\alpha F(x)|^{p_r}\bigr)^{2/p_r}\bigr]$ and $\LW_r^{\gamma_d}(F) := \int_0^1 \frac{F_r^{\gamma_d}(q; F)}{q}\,dq$.
+
+\subsection{Overview of Results and Verification Scope}
+
+\Cref{tab:scope} summarizes all main results and explicitly distinguishes those verified inside Lean~4 (zero external hypotheses, standard axioms only) from those proved analytically in continuous Gaussian space and checked by our companion script \texttt{scripts/verify\_constants.py}.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Result & Setting & Bound / Statement & Verification \\
+\midrule
+\Cref{thm:tensor-fei} & $Q_n$, real $f$ & $\BH \le C_0 S_{1,2} \Rightarrow H \le I(1+\ln C_0 + 2\ln(J_{\mathrm{real}}/I))$ & Lean~4 (0 ext.\ hyp.) \\
+\Cref{thm:bh234} & $Q_n$, real $f$ & $\BH_2 \le 180\,S_{1,2}$, $\BH_3 \le 1627\,S_{1,2}$, $\BH_4 \le 8841\,S_{1,2}$ & Lean~4 (0 ext.\ hyp.) \\
+\Cref{thm:sharp-lw2} & $Q_n$, real $f$ & $F_2(q) \le 4275\sqrt{q}\,S_{1,2}$, $\LW_2 \le 8550\,S_{1,2}$ (num.: $1067.1, 920.6$) & Lean~4 + Python \\
+\Cref{thm:qjump} & $Q_n$, real $f$ & $\BH_m \le 4275(8m)^{3\lceil\log_2 m\rceil} S_{1,2}$; $\BH(T_\rho f) \le C_\rho S_{1,2}$ & Lean~4 (0 ext.\ hyp.) \\
+\Cref{prop:clt} & $Q_{dK}\to \gamma_d$ & Block-CLT const.\ $1$ transfer; $d=1$ \& ridge exact const.\ $1$ & Analytic + Python \\
+\Cref{thm:gauss-bh2} & $\gamma_d$, $F\in H^1$ & $\BH_{\gamma_d,2}(F) \le 16.413\,S_{1,2}^{\gamma_d}(F)$, $F_2^{\gamma_d}(q) \le 16.413\,q\,S_{1,2}^{\gamma_d}(F)$ & Analytic + Python \\
+\Cref{thm:ou-flow} & $\gamma_d$, $F\in H^1$ & $\LW_m^{\gamma_d} \le 8.207\,m(m-1) S_{1,2}^{\gamma_d}$, $\BH_{\gamma_d,m} \le 8.207\,m^2(m-1) S_{1,2}^{\gamma_d}$ & Analytic + Python \\
+\Cref{thm:1d-gauss} & $\gamma_1$, unit-$L^2$ $\phi$ & $T_{\gamma_1}(\phi) \le e^{19.48}$; shifted step attains $T_{\gamma_1} > 10.166$ & Analytic + Python \\
+\bottomrule
+\end{tabular}
+\caption{Main theorems, mathematical settings, and verification provenance.}
+\label{tab:scope}
+\end{table}
+
+\section{Real Tensorization, Entropy--Influence, and Edge Defect}\label{sec:tensor}
+
+\emph{Conceptual roadmap.} Averaging $|f(x)|\,|D_i f(x)|$ across each hypercube edge $(x, x^{\oplus i})$ yields the pointwise inequality $I(f) \le J_{\mathrm{real}}(f)$, with equality on Boolean functions. Under disjoint tensor products $(f \otimes g)(x, y) = f(x)g(y)$ of unit-$L^2$ real functions, $I$, $H$, and $J_{\mathrm{real}}$ add linearly while $S_{1,2}$ gains the exact cross term $2 J_{\mathrm{real}}(f)J_{\mathrm{real}}(g)$, so $S_{1,2}(f^{\otimes r}) = r^2 J_{\mathrm{real}}(f)^2 + r(S_{1,2}(f) - J_{\mathrm{real}}(f)^2)$. Combining this quadratic scaling with a Poisson-coded R\'enyi lower bound $I(g)^2 e^{H(g)/I(g)-1} \le \BH(g)$ and letting $r \to \infty$ cancels the subleading $O(r)$ variance term and isolates the real entropy--influence inequality.
+
+\begin{theorem}[Real Tensorization Identities and Comparison]\label{thm:tensor-id}
+For all $n, m \ge 1$ and all $f : Q_n \to \R$, $g : Q_m \to \R$:
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item $I(f) \le J_{\mathrm{real}}(f)$, with equality whenever $f : Q_n \to \{-1, 1\}$ is Boolean.
+  \item Defining $(f \otimes g)(x, y) := f(x)g(y)$ on $Q_{n+m}$,
+  \begin{align*}
+    I(f \otimes g) &= \|g\|_2^2 I(f) + \|f\|_2^2 I(g), &
+    J_{\mathrm{real}}(f \otimes g) &= \|g\|_2^2 J_{\mathrm{real}}(f) + \|f\|_2^2 J_{\mathrm{real}}(g), \\
+    S_{1,2}(f \otimes g) &= \|g\|_2^2 S_{1,2}(f) + \|f\|_2^2 S_{1,2}(g) + 2 J_{\mathrm{real}}(f) J_{\mathrm{real}}(g),
+  \end{align*}
+  and $H(f \otimes g) = H(f) + H(g)$ whenever $\|f\|_2 = \|g\|_2 = 1$.
+  \item For every unit-$L^2$ real $f : Q_n \to \R$ and every $r \ge 0$, the $r$-fold tensor power $f^{\otimes r} : Q_{nr} \to \R$ has $\|f^{\otimes r}\|_2 = 1$, $I(f^{\otimes r}) = r I(f)$, $H(f^{\otimes r}) = r H(f)$, $J_{\mathrm{real}}(f^{\otimes r}) = r J_{\mathrm{real}}(f)$, and
+  \[
+    S_{1,2}(f^{\otimes r}) \;=\; r^2 J_{\mathrm{real}}(f)^2 + r\bigl(S_{1,2}(f) - J_{\mathrm{real}}(f)^2\bigr).
+  \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(i), flipping coordinate $i$ leaves $|D_i f(x)|$ invariant, so
+\[
+  \E_x[|f(x)|\,|D_i f(x)|] \;=\; \E_x\!\left[\frac{|f(x)| + |f(x^{\oplus i})|}{2}\,|D_i f(x)|\right]
+  \;\ge\; \E_x\bigl[(D_i f(x))^2\bigr] \;=\; I_i(f),
+\]
+using the triangle inequality $|D_i f(x)| = \frac{1}{2}|f(x) - f(x^{\oplus i})| \le \frac{1}{2}(|f(x)| + |f(x^{\oplus i})|)$. Summing over $i \in [n]$ gives $I(f) \le J_{\mathrm{real}}(f)$. If $f(x) \in \{-1, 1\}$ everywhere, then $|f(x)| = 1$ and $|D_i f(x)| \in \{0, 1\}$, so $|D_i f(x)| = (D_i f(x))^2$ pointwise and equality holds.
+
+For~(ii), the Fourier coefficients satisfy $\widehat{f\otimes g}(S \sqcup T) = \hat f(S)\hat g(T)$, giving $\|f\otimes g\|_2^2 = \|f\|_2^2\|g\|_2^2$ and the stated formulas for $I(f\otimes g)$ and $H(f\otimes g)$ (via $\eta(ab) = a\eta(b) + b\eta(a)$). Pointwise, $D_i(f\otimes g)(x, y) = (D_i f(x))g(y)$ for $i \le n$ and $D_{n+j}(f\otimes g)(x, y) = f(x)(D_j g(y))$ for $j \le m$, so
+\[
+  \sum_{k=1}^{n+m} |D_k(f\otimes g)(x, y)| \;=\; |g(y)|\sum_{i=1}^n |D_i f(x)| + |f(x)|\sum_{j=1}^m |D_j g(y)|.
+\]
+Multiplying by $|f(x)g(y)|$ and taking $\E_{x,y}$ yields $J_{\mathrm{real}}(f\otimes g) = \|g\|_2^2 J_{\mathrm{real}}(f) + \|f\|_2^2 J_{\mathrm{real}}(g)$; squaring and taking $\E_{x,y}$ yields $S_{1,2}(f\otimes g) = \|g\|_2^2 S_{1,2}(f) + \|f\|_2^2 S_{1,2}(g) + 2 J_{\mathrm{real}}(f) J_{\mathrm{real}}(g)$. Part~(iii) follows immediately by induction on $r$ (with $f^{\otimes 0} \equiv 1$ on $Q_0$).
+\end{proof}
+
+\begin{theorem}[Entropy--Bohnenblust--Hille Lower Bound and Real Entropy--Influence Reduction]\label{thm:tensor-fei}
+Let $f : Q_n \to \R$ satisfy $\|f\|_2 = 1$ and $I(f) > 0$.
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item For every $c > 0$, $H(f) \le (\ln c)\,I(f) + \frac{\BH(f)}{c I(f)}$. Optimizing at $c = e^{H(f)/I(f)-1}$ gives
+  \[
+    I(f)^2 \exp\!\left(\frac{H(f)}{I(f)} - 1\right) \;\le\; \BH(f).
+  \]
+  \item Suppose there exist constants $K > 0$ and $L \in \R$ such that every unit-$L^2$ real function $g : Q_d \to \R$ ($d \ge 1$) satisfies $\BH(g) \le K J_{\mathrm{real}}(g)^2 + L(S_{1,2}(g) - J_{\mathrm{real}}(g)^2)$ (in particular, $\BH(g) \le C_0 S_{1,2}(g)$ with $K = L = C_0$). Then
+  \[
+    H(f) \;\le\; I(f)\!\left(1 + \ln K + 2\ln\frac{J_{\mathrm{real}}(f)}{I(f)}\right).
+  \]
+  In particular, for every Boolean $f : Q_n \to \{-1,1\}$, $H(f) \le (1 + \ln K)\,I(f)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(i), let $w_m := \sum_{|S|=m} \hat f(S)^2$ ($0 \le m \le n$), so $\sum_{m=0}^n w_m = 1$ and $\sum_{m=0}^n m w_m = I(f)$. Within each level $m \ge 1$, set $b_m := \sum_{|S|=m} (\hat f(S)^2)^{m/(m+1)}$ and $u_m := b_m^{(m+1)/m}$, so $\BH_m(f) = m(m!)^{1/m} u_m$. Applying $\ln t \le t - 1$ to $t = p^{m/(m+1)} w_m / (b_m p)$ for each $p = \hat f(S)^2 > 0$ ($|S|=m$) and summing over $|S|=m$ gives the R\'enyi entropy bound
+\[
+  \sum_{|S|=m} \eta(\hat f(S)^2) \;\le\; \eta(w_m) + m w_m \ln\!\left(\frac{u_m}{w_m}\right).
+\]
+Next, applying $\ln t \le t - 1$ to $t = (m!)^{1/m} u_m / (c I(f) w_m)$ yields
+\[
+  m w_m \ln\!\left(\frac{u_m}{w_m}\right) \;\le\; \bigl(\ln(c I(f)) - 1\bigr) m w_m - w_m \ln(m!) + \frac{\BH_m(f)}{c I(f)}.
+\]
+Separately, comparing the level distribution $\{w_m\}$ against the Poisson distribution $q_m := e^{-I(f)} I(f)^m / m!$ via $\eta(w_m) \le w_m(\ln(1/q_m) - 1) + q_m$ and using $\sum_{m=0}^n q_m \le 1$ gives
+\[
+  \sum_{m=0}^n \eta(w_m) \;\le\; I(f) + \sum_{m=0}^n w_m \ln(m!) - I(f)\ln I(f).
+\]
+Summing the level bounds over $0 \le m \le n$ cancels $\sum_m w_m \ln(m!)$ and $I(f)\ln I(f)$ identically, yielding $H(f) \le (\ln c)\,I(f) + \BH(f)/(c I(f))$. Setting $c = e^{H(f)/I(f)-1}$ gives the exponential lower bound.
+
+For~(ii), set $I := I(f) > 0$, $J := J_{\mathrm{real}}(f) \ge I$, $v := S_{1,2}(f) - J^2$, and $K' := K(J/I)^2 > 0$. Applying part~(i) at $c = K'$ and the hypothesis to $g = f^{\otimes r}$ ($r \ge 1$) from \Cref{thm:tensor-id}(iii) gives
+\[
+  r H(f) \;\le\; r(\ln K') I + \frac{K(r J)^2 + L r v}{K' r I} \;=\; r(1 + \ln K') I + \frac{L v}{K' I}.
+\]
+Dividing by $r$ and letting $r \to \infty$ gives $H(f) \le (1 + \ln K')I = I(1 + \ln K + 2\ln(J/I))$. For Boolean $f$, either $I(f) = 0$ (so $f$ is constant and $H(f) = 0$) or $J_{\mathrm{real}}(f) = I(f)$ by \Cref{thm:tensor-id}(i), giving $H(f) \le (1 + \ln K)I(f)$.
+\end{proof}
+
+\begin{remark}[Edge-Defect Identity, Product-Exponential Sharpness, and Ternary Functions]\label{rem:edge-defect}
+Refining the proof of \Cref{thm:tensor-id}(i) via the identity $|a| + |b| - |a - b| = 2\ind_{ab > 0}\min(|a|, |b|)$ gives the exact decomposition
+\[
+  J_{\mathrm{real}}(f) - I(f) \;=\; \sum_{i=1}^n \E_x\!\left[\ind_{f(x)f(x^{\oplus i}) > 0}\,\min\bigl(|f(x)|, |f(x^{\oplus i})|\bigr)\,|D_i f(x)|\right] \;\ge\; 0
+\]
+for every $f : Q_n \to \R$. Equality $J_{\mathrm{real}}(f) = I(f)$ holds if and only if on every edge $(x, x^{\oplus i})$ either $f$ changes sign ($f(x)f(x^{\oplus i}) \le 0$) or $|f(x)| = |f(x^{\oplus i})|$, which covers all Boolean functions, all alternating-sign functions $\chi_{[n]} g$ ($g \ge 0$), and all ternary functions $f \in \{-M, 0, +M\}$. For any unit-$L^2$ ternary function supported on $A_+ \sqcup A_-$ with measure $\mu = \Pr[f \neq 0]$ ($M = \mu^{-1/2}$) and zero set $C$, the two Boolean completions $g_\pm := \ind_{A_+} - \ind_{A_-} \pm \ind_C$ satisfy
+\[
+  I(g_+) + I(g_-) \;=\; 4\mu\,I(f) - 2\sum_{i=1}^n \Pr_x\bigl[f(x)f(x^{\oplus i}) < 0\bigr] \;\le\; 4\mu\,I(f),
+\]
+with strict inequality whenever $A_+$ and $A_-$ share a hypercube edge (for instance, on $Q_3$ with $A_+ = \{0\}$, $A_- = \{1\}$, $I(g_+)+I(g_-) = 3/2 < 2 = 4\mu I(f)$). Finally, on the smooth product-exponential $f_\alpha(x) = (1+\alpha^2)^{-n/2}\prod_{i=1}^n(1+\alpha x_i)$ for $\alpha \in (0, 1]$ with $q = \alpha^2/(1+\alpha^2)$, one has $I(f_\alpha) = nq$, $J_{\mathrm{real}}(f_\alpha) = n\sqrt{q(1-q)}$, and $H(f_\alpha)/I(f_\alpha) = -\ln q - \frac{1-q}{q}\ln(1-q) = 2\ln(J_{\mathrm{real}}/I) + 1 + \frac{q}{2} + O(q^2)$, showing that the factor $2$ in \Cref{thm:tensor-fei}(ii) is exact and that $\lim_{r\to\infty} I^2 e^{H/I - 1} / J_{\mathrm{real}}^2 = (1-q)^{-1/q}/e \to 1$ as $q \to 0^+$.
+\end{remark}
+
+\section{Unconditional Hypercube Bounds at Degrees 2, 3, 4 and Sharp Biased \texorpdfstring{$\LW_2$}{LW2}}\label{sec:bh234}
+
+We now establish unconditional all-real scale-invariant Bohnenblust--Hille bounds on $Q_n$ for degrees $m = 2, 3, 4$, followed by the sharp $O(q^{-1/2})$ biased degree-$2$ bound closing $\LW_2(f) \le C\,S_{1,2}(f)$ for all real $f : Q_n \to \R$.
+
+\subsection{Symmetric Matrix Row-Balancing}
+
+\emph{Conceptual roadmap.} To pair the degree-$2$ spectrum $T = \sum_{i \neq j} |A_{ij}|^{4/3}$ linearly against a bounded coordinate test field, we must orient the symmetric $\ell^4$-unit matrix $c_{ij} = \sgn(A_{ij})|A_{ij}|^{1/3} T^{-1/4}$ into an asymmetric matrix $b$ satisfying $b_{ij} + b_{ji} = 2c_{ij}$, row $\ell^2$-norm $\le 1$, and global $\ell^4$-norm controlled by an absolute constant. Weighting each entry by $2 d_j / (d_i + d_j)$ with $d_i = (\sum_k c_{ik}^4)^{1/2}$ achieves row norm $\le 1$ by AM--GM and Cauchy--Schwarz, while symmetrizing $(i, j)$ and $(j, i)$ via $u^4 + (1-u)^4 \le 1$ yields the sharp global bound $\sum_{i,j} b_{ij}^4 \le 8$.
+
+\begin{lemma}[Symmetric Matrix Row-Balancing]\label{lem:row-balance}
+Let $c = (c_{ij})_{i,j=1}^n$ be a real symmetric matrix with $c_{ii} = 0$ and $\sum_{i,j=1}^n c_{ij}^4 = 1$. Define $d_i := (\sum_{j=1}^n c_{ij}^4)^{1/2}$ and
+\[
+  b_{ij} \;:=\; \begin{cases} \dfrac{2 c_{ij} d_j}{d_i + d_j} & \text{if } d_i + d_j > 0, \\[6pt] 0 & \text{if } d_i + d_j = 0. \end{cases}
+\]
+Then $b_{ii} = 0$, $b_{ij} + b_{ji} = 2 c_{ij}$ for all $i, j$, $\sgn(b_{ij}) = \sgn(c_{ij})$ whenever $b_{ij} \neq 0$,
+\[
+  \sum_{j=1}^n b_{ij}^2 \;\le\; 1 \quad \forall\, i \in [n], \qquad\text{and}\qquad
+  \sum_{i,j=1}^n b_{ij}^4 \;\le\; 8.
+\]
+The same conclusion holds without the zero-diagonal hypothesis $c_{ii} = 0$ (setting $b_{ii} = c_{ii}$).
+\end{lemma}
+\begin{proof}
+Symmetry of $c$ immediately gives $b_{ij} + b_{ji} = 2 c_{ij} \frac{d_j + d_i}{d_i + d_j} = 2 c_{ij}$ (when $d_i = d_j = 0$, $c_{ij} = 0$ since $c_{ij}^4 \le d_i^2 = 0$). For each $i$ with $d_i > 0$, $(d_i + d_j)^2 \ge 4 d_i d_j$ implies $b_{ij}^2 \le c_{ij}^2 (d_j / d_i)$, so Cauchy--Schwarz and $\sum_j d_j^2 = \sum_{i,j} c_{ij}^4 = 1$ give
+\[
+  \sum_{j=1}^n b_{ij}^2 \;\le\; \frac{1}{d_i}\sum_{j=1}^n c_{ij}^2 d_j \;\le\; \frac{1}{d_i}\left(\sum_{j=1}^n c_{ij}^4\right)^{1/2}\left(\sum_{j=1}^n d_j^2\right)^{1/2} \;=\; \frac{d_i \cdot 1}{d_i} \;=\; 1.
+\]
+For the $\ell^4$ bound, pairing $(i, j)$ with $(j, i)$ and putting $u = d_j/(d_i + d_j) \in [0, 1]$ (for $d_i + d_j > 0$) gives
+\[
+  b_{ij}^4 + b_{ji}^4 \;=\; 16\,c_{ij}^4\bigl(u^4 + (1-u)^4\bigr) \;\le\; 16\,c_{ij}^4
+\]
+since $u^4 + (1-u)^4 \le u + (1-u) = 1$ on $[0, 1]$. Summing over all $(i, j)$ yields $2\sum_{i,j} b_{ij}^4 \le 16\sum_{i,j} c_{ij}^4 = 16$, so $\sum_{i,j} b_{ij}^4 \le 8$. (Note: \texttt{orient\_mat} in \texttt{RealBH234Unconditional.lean} uses the weaker bound $\le 16$, while \texttt{orient\_mat\_sharp} in \texttt{QSharpLW2AndQJump.lean} formalizes $\le 8$.)
+\end{proof}
+
+\subsection{Direct Real Riesz Bootstrap and Degrees 2, 3, 4}
+
+\emph{Conceptual roadmap.} Fix a biased product measure $\nu = \nu_{\sqrt{1-q}, x}$ ($q \in (0, 1]$) with orthonormal coordinate variables $\phi_k(y_k) = (y_k - \rho x_k)/\sqrt{q}$. For the row-balanced matrix $b$ associated with $A_{ij} = \hat f_\nu(\{i, j\})$, the odd-degree Riesz test function $U_i(y) = \frac{1}{\tau}\ImPart\prod_{k \neq i}(1 + i\tau b_{ik}\phi_k(y_k))$ satisfies $\|U_i\|_\infty \le U_{\mathrm{ub}}(\tau, q)$, while its degree-$2$ extraction equals $\sum_{i \neq j} b_{ij} A_{ij} = \BH_2(f; \nu)^{1/2}$ plus a random-restriction remainder controlled by $4 E_{\mathrm{ub}} K \sqrt{S_{1,2}^{(D)}(f; \nu)}$. Because the finite-$n$ optimal constant $K(n)$ is finite, any contraction $4 E_{\mathrm{ub}} < 1$ closes the self-bounding bootstrap to $K(n) \le U_{\mathrm{ub}} / (1 - 4 E_{\mathrm{ub}})$, and applying one-step semigroup recursions lifts degree~$2$ to degrees $3$ and $4$.
+
+\begin{theorem}[Unconditional All-Real Degree-2, 3, and 4 Bounds]\label{thm:bh234}
+For every $n \ge 1$ and every real-valued function $f : Q_n \to \R$:
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item $\BH_2(f) \le 180\,S_{1,2}(f)$.
+  \item $F_2(2/3; f) \le 278.2\,S_{1,2}(f)$ and $F_2(1/2; f) \le 257\,S_{1,2}(f)$.
+  \item $\BH_3(f) \le 1627\,S_{1,2}(f)$ and $\BH_4(f) \le 8841\,S_{1,2}(f)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Fix $q \in (0, 1]$, $\rho = \sqrt{1-q}$, and $x \in Q_n$, and write $\nu = \nu_{\rho, x}$ and $\phi_k(y) = (y_k - \rho x_k)/\sqrt{q}$. Note that $\BH_2(f; \nu) := \bigl(\sum_{i \neq j} |A_{ij}|^{4/3}\bigr)^{3/2}$ agrees with $\BH_2(f)$ at $q = 1$, since $2(2!)^{1/2} = 2^{3/2}$ cancels the factor $2$ between ordered and unordered pairs, and $\E_x[\BH_2(f; \nu_{\rho, x})] = F_2(q; f)$.
+
+\textbf{Step 1 (Self-bounding Riesz bootstrap).} Assume $T := \sum_{i \neq j} |A_{ij}|^{4/3} > 0$ (otherwise $\BH_2(f; \nu) = 0$ trivially) and let $b$ be the row-balanced matrix from \Cref{lem:row-balance} applied to $c_{ij} = \sgn(A_{ij})|A_{ij}|^{1/3} T^{-1/4}$, so $\sum_{i \neq j} b_{ij} A_{ij} = T^{3/4} = \BH_2(f; \nu)^{1/2}$, $\sum_j b_{ij}^2 \le 1$, and $\sum_{i \neq j} b_{ij}^4 \le 16$. For $\tau > 0$ and each $i \in [n]$, define the real test function
+\[
+  U_i(y) \;:=\; \frac{1}{\tau}\,\ImPart\prod_{k \neq i}\bigl(1 + i\tau b_{ik}\phi_k(y_k)\bigr).
+\]
+Since $|\phi_k(y_k)| \le (1 + \rho)/\sqrt{q}$ pointwise and $\sqrt{1 + t^2} \le e^{t^2/2}$, we have
+\[
+  |U_i(y)| \;\le\; \frac{1}{\tau}\prod_{k \neq i}\sqrt{1 + \tau^2 b_{ik}^2 \phi_k(y_k)^2} \;\le\; \frac{1}{\tau}\exp\!\left(\frac{\tau^2(1+\rho)^2}{2q}\sum_{k \neq i} b_{ik}^2\right) \;\le\; U_{\mathrm{ub}}(\tau, q) := \frac{e^{\tau^2(1+\rho)^2/(2q)}}{\tau}.
+\]
+Because $U_i$ does not depend on $y_i$ and the single-bit biased expectation obeys $\E_{\nu_i}[\phi_i(y_i) g(y_i)] = \frac{\sqrt{q}}{2} x_i(g(x_i) - g(-x_i)) = \sqrt{q}\,\E_{\nu_i}[y_i D_i g(y_i)]$ (since $y_i D_i g(y_i)$ is invariant under flipping $y_i$), summing over $i$ gives
+\[
+  \left|\sum_{i=1}^n \E_\nu\bigl[f\phi_i U_i\bigr]\right| \;=\; \left|\sqrt{q}\sum_{i=1}^n \E_\nu\bigl[y_i (D_i f)\, U_i\bigr]\right| \;\le\; U_{\mathrm{ub}}(\tau, q)\,\sqrt{q}\,\E_\nu\!\left[\sum_{i=1}^n |D_i f|\right] \;\le\; U_{\mathrm{ub}}(\tau, q)\,\sqrt{S_{1,2}^{(D)}(f; \nu)}.
+\]
+On the other hand, expanding the product in $U_i$ by subset size extracts the exact degree-$1$ contribution $\sum_{j \neq i} b_{ij} \phi_j$ plus higher-order terms of degree $\ge 3$ (all odd). Grouping each subset $S \ni j$ by its largest index $j$ and averaging over a uniform random subset $R \subseteq [n]$ of active coordinates (so each pair $\{i, j\}$ lands in $R$ with probability $1/4$, while coordinates in $R^c$ are doubled by $2$ to preserve the expectation) yields the exact random-restriction decomposition (\texttt{biased\_bootstrap\_step} in \texttt{RealBH234Unconditional.lean}):
+\[
+  \sum_{i=1}^n \E_\nu[f\phi_i U_i] \;=\; \sum_{i \neq j} b_{ij} A_{ij} + 4\,\E_{R, y_{R^c} \sim \nu_{R^c}}\!\left[\sum_{\substack{i,j \in R \\ i \neq j}} b_{ij}\,E_{ij}(R^c, y_{R^c})\,\widehat{f_{R, y_{R^c}}}_{\nu_R}(\{i, j\})\right],
+\]
+where $E_{ij}(R^c, y_{R^c}) := \operatorname{Re}\bigl(\prod_{k \in R^c,\, k < j,\, k \neq i}(1 + 2i\tau b_{ik}\phi_k(y_k)) - 1\bigr)$. Suppose $E_{\mathrm{ub}} \ge 0$ satisfies $\E_\nu[E_{ij}^4] \le E_{\mathrm{ub}}^4$ uniformly and $4 E_{\mathrm{ub}} < 1$. If $K \ge 0$ is any valid constant on $Q_n$ ($\BH_2(g; \nu)^{1/2} \le K\sqrt{S_{1,2}^{(D)}(g; \nu)}$ for all $g$), applying H\"older $(4, 4/3)$ over $(i, j) \in R^2$, Cauchy--Schwarz over $(R, y_{R^c})$, Jensen on $\E[(\cdot)^{1/2}] \le \E[\cdot]^{1/2}$, $\E_R[\sum_{i \neq j \in R} b_{ij}^4] \le \frac{1}{4}\cdot 16 = 4$, and $\E_{R, y_{R^c}}[S_{1,2}^{(D)}(f_{R, y_{R^c}}; \nu_R)] \le \frac{1}{2} S_{1,2}^{(D)}(f; \nu)$ bounds the error term by
+\[
+  4 \cdot \bigl(4 E_{\mathrm{ub}}^4\bigr)^{1/4} \cdot \left(\frac{1}{2} K^2 S_{1,2}^{(D)}(f; \nu)\right)^{1/2} \;=\; 4 E_{\mathrm{ub}} K \sqrt{S_{1,2}^{(D)}(f; \nu)}
+\]
+(since $4 \cdot 4^{1/4} \cdot 2^{-1/2} = 4$). Since the optimal constant $K^*(n, q)$ on finite $Q_n$ is trivially finite (by $\sum_{i \neq j} A_{ij}^2 \le S_{1,2}^{(D)}$ and H\"older, $K^*(n, q) \le n$), iterating $K_{t+1} = U_{\mathrm{ub}} + 4 E_{\mathrm{ub}} K_t$ gives $K^*(n, q) \le U_{\mathrm{ub}} / (1 - 4 E_{\mathrm{ub}})$, hence $\BH_2(f; \nu) \le \bigl(U_{\mathrm{ub}} / (1 - 4 E_{\mathrm{ub}})\bigr)^2 S_{1,2}^{(D)}(f; \nu)$.
+
+\textbf{Step 2 (Explicit $L^4$ remainder bounds and constants at $q = 1, 2/3, 1/2$).} Writing $\prod(1 + 2i\tau b_{ik}\phi_k) = R e^{i\Theta}$ with $R = \prod \sqrt{1 + 4\tau^2 b_{ik}^2 \phi_k^2}$ and $\Theta = \sum \arctan(2\tau b_{ik}\phi_k)$, we split $|R\cos\Theta - 1| \le |R - 1| + R\frac{\Theta^2}{2}$ and control $\E_\nu[(R-1)^4]$ and $\E_\nu[\Theta^8]$ via exact eighth-moment cumulant expansions of $\phi_k$ (\texttt{uniform\_Eij\_L4\_le} and \texttt{biased\_Eij\_L4\_le} in \texttt{RealBH234Unconditional.lean}):
+\begin{itemize}[nosep]
+  \item At $q = 1$ ($\rho = 0$), choosing $\tau = 0.111$ gives $E_{\mathrm{ub}} \le 0.08105$, $4 E_{\mathrm{ub}} \le 0.3242 < 1$, and $(e^{\tau^2/2}/(\tau(1 - 4 E_{\mathrm{ub}})))^2 \le 179.92 \le 180$, proving $\BH_2(f) \le 180\,S_{1,2}(f)$.
+  \item At $q = 2/3$, choosing $\tau = 0.089\sqrt{2/3}$ gives $q K_2(2/3) \le 278.2$, so averaging over $x \in Q_n$ yields $F_2(2/3; f) \le 278.2\,S_{1,2}(f)$.
+  \item At $q = 1/2$, choosing $\tau = 0.092\sqrt{1/2}$ gives $q K_2(1/2) \le 257$, hence $F_2(1/2; f) \le 257\,S_{1,2}(f)$.
+\end{itemize}
+
+\textbf{Step 3 (Lifting to degrees $3$ and $4$).} By the all-real one-step semigroup recursion (\texttt{thm\_C\_REC\_all\_real} and \texttt{thm\_C\_REC\_endpoint\_one} in \texttt{BohnenblustHilleAndExactReduction.lean}, proved from Blei--Loomis--Whitney and the exact $p$-biased $(p_m, r_m')$ Khintchine inequality with constant $\kappa(q_1) = \max(3, (4 - 3q_1)/q_1)$), for every $m \ge 3$ and $q, q_1, q_2 \in (0, 1]$ with $(1 - q_1)(1 - q_2) = 1 - q$,
+\[
+  F_m(q; f) \;\le\; \frac{\kappa(q_1)^{\frac{1}{m-1}}}{m - 1}\,\frac{q^m}{q_1 q_2^{m-1}(1 - q_2)}\,F_{m-1}(q_2; f).
+\]
+At $m = 3$, $q = q_1 = 1$, $q_2 = 2/3$ ($\kappa(1) = 3$), this yields
+\[
+  \BH_3(f) \;\le\; \frac{\sqrt{3}}{2}\cdot\frac{1}{(2/3)^2(1/3)}\,F_2(2/3; f) \;\le\; \frac{27\sqrt{3}}{8}\cdot 278.2\,S_{1,2}(f) \;\le\; 1626.32\,S_{1,2}(f) \;\le\; 1627\,S_{1,2}(f).
+\]
+At $m = 4$, chaining $(m=4, q=q_1=1, q_2=3/4)$ with $(m=3, q=3/4, q_1=q_2=1/2, \kappa(1/2)=5)$ yields
+\[
+  \BH_4(f) \;\le\; \frac{3^{1/3}}{3(3/4)^3(1/4)}\cdot\frac{\sqrt{5}}{2}\frac{(3/4)^3}{(1/2)^4}\,F_2(1/2; f)
+  \;=\; \frac{32\cdot 3^{1/3}\sqrt{5}}{3}\,F_2(1/2; f) \;\le\; 8840.73\,S_{1,2}(f) \;\le\; 8841\,S_{1,2}(f). \qedhere
+\]
+\end{proof}
+
+\subsection{Sharp \texorpdfstring{$O(q^{-1/2})$}{O(q\textasciicircum(-1/2))} Biased Degree-2 Bound and All-Real \texorpdfstring{$\LW_2$}{LW2} Closure}
+
+The direct bootstrap of \Cref{thm:bh234} degenerates as $K_2(q) = \Theta(q^{-1})$ when $q \to 0^+$ (because $\tau$ must shrink as $O(\sqrt{q})$ to control $|\phi_k| = O(q^{-1/2})$), which is non-integrable in $\LW_2(f) = \int_0^1 \frac{F_2(q; f)}{q}\,dq$. We eliminate this $q^{-1}$ singularity completely and attain the sharp $O(q^{-1/2})$ scaling.
+
+\emph{Conceptual roadmap.} Given the sharp row-balanced matrix $\tilde b$ ($\|\tilde b\|_4^4 \le 8$), we split its entries at threshold $\Lambda = \min(1, \lambda q^{1/4})$ into a heavy part $|\tilde b_{ij}| \ge \Lambda$ and a light part $|\tilde b_{ij}| < \Lambda$. The heavy part is bounded directly in three lines by Cauchy--Schwarz against $\sum_{i \neq j} A_{ij}^2 \le S_{1,2}^{(D)}$ with prefactor $\sqrt{8}/\Lambda = O(q^{-1/4})$. On the light part, replacing the linear factor $1 + i\theta\phi_k$ by the exact unimodular phase $e^{i\theta\phi_k} = c_{ik}(1 + z_{ik}\phi_k)$ guarantees $|e^{i\sum \theta_{ik}\phi_k}| \equiv 1$ everywhere on $Q_n$ (preventing exponential blowup in $q^{-1}$), aligns signs via $\tilde b_{ij}^{\mathrm{L}} A_{ij} \ge 0$, and controls the complex martingale remainder in $L^4(\nu)$ at scale $O(\alpha q^{1/8})$, closing the bootstrap at $K_2(q) = O(q^{-1/2})$ and making $F_2(q; f)/q = O(q^{-1/2})S_{1,2}(f)$ integrable on $(0, 1]$.
+
+\begin{theorem}[Sharp Uniform Biased Degree-2 Bound and All-Real $\LW_2$ Closure]\label{thm:sharp-lw2}
+For every $n \ge 1$, every real-valued $f : Q_n \to \R$, every $q \in (0, 1]$, and every $x \in Q_n$:
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item $\BH_2(f; \nu_{\sqrt{1-q}, x}) \le \dfrac{4275}{\sqrt{q}}\,S_{1,2}^{(D)}(f; \nu_{\sqrt{1-q}, x})$.
+  \item $F_2(q; f) \le 4275\sqrt{q}\,S_{1,2}(f)$ and $\LW_2(f) = \int_0^1 \frac{F_2(q; f)}{q}\,dq \le 8550\,S_{1,2}(f)$.
+  \item Optimizing the heavy/light parameters $(\alpha, \lambda)$ jointly with \Cref{thm:bh234}'s direct bootstrap near $q = 1$ sharpens the constants to $\sup_{q \in (0, 1]} \sqrt{q}\,K_2(q) \le 1067.1$ and $\LW_2(f) \le 920.6\,S_{1,2}(f)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Fix $q \in (0, 1]$, $\rho = \sqrt{1-q}$, $x \in Q_n$, and $\nu = \nu_{\rho, x}$. Let $\tilde b$ be the row-balanced matrix of \Cref{lem:row-balance} with $\sum_{i \neq j} \tilde b_{ij} A_{ij} = T^{3/4}$, $\sum_j \tilde b_{ij}^2 \le 1$, $\sum_{i \neq j} \tilde b_{ij}^4 \le 8$, and $\tilde b_{ij} A_{ij} \ge 0$ for all $i, j$. Given parameters $\alpha \in (0, \pi/4)$ and $\lambda > 0$, set $\Lambda := \min(1, \lambda q^{1/4})$ and $\tau := \alpha\sqrt{q}/\Lambda$, and decompose $\tilde b = \tilde b^{\mathrm{H}} + \tilde b^{\mathrm{L}}$ according to $|\tilde b_{ij}| \ge \Lambda$ versus $|\tilde b_{ij}| < \Lambda$.
+
+\textbf{Heavy part.} When $\Lambda < 1$, Markov's inequality on $\sum_{i \neq j} (\tilde b_{ij}^{\mathrm{H}})^4 \le 8$ gives $\sum_{i \neq j} (\tilde b_{ij}^{\mathrm{H}})^2 \le 8/\Lambda^2$. Meanwhile, by biased Bessel's inequality on coordinate derivatives, $\sum_{i \neq j} A_{ij}^2 \le \sum_{i=1}^n \|q^{1/2} D_i f\|_{L^2(\nu)}^2 \le S_{1,2}^{(D)}(f; \nu)$. Cauchy--Schwarz therefore yields
+\[
+  \sum_{i \neq j} \tilde b_{ij}^{\mathrm{H}} A_{ij} \;\le\; \frac{\sqrt{8}}{\Lambda}\sqrt{S_{1,2}^{(D)}(f; \nu)}.
+\]
+(When $\Lambda = 1$, every entry satisfies $|\tilde b_{ij}| \le \|\tilde b_i\|_2 \le 1$, so the heavy part vanishes.)
+
+\textbf{Exact 1-bit unimodular expansion on the light part.} For each light entry, set $\theta_{ik} := \tau \tilde b_{ik}^{\mathrm{L}}$ and $u_{ik} := \theta_{ik}/\sqrt{q}$, so $|u_{ik}| \le \alpha$. The single-bit variable $\phi_k$ takes values $+a$ with probability $p_+ = (1+\rho)/2$ and $-1/a$ with probability $p_- = (1-\rho)/2$, where $a = \sqrt{(1-\rho)/(1+\rho)}$ (note $p_+ a = p_-/a = \sqrt{q}/2$ and $a + 1/a = 2/\sqrt{q}$). Expanding the unimodular phase in the orthonormal basis $\{1, \phi_k\}$ gives $e^{i\theta\phi_k} = c(1 + z\phi_k)$, where $c = \E_{\nu_k}[e^{i\theta\phi_k}]$ and $cz = \E_{\nu_k}[\phi_k e^{i\theta\phi_k}]$. Direct calculation yields the exact identities (with $u = \theta/\sqrt{q}$):
+\[
+  |c|^2 \;=\; 1 - q\sin^2 u, \qquad
+  \ImPart(z) \;=\; \frac{\sqrt{q}\sin u\cos u}{1 - q\sin^2 u}, \qquad
+  |z| \;=\; \frac{\sqrt{q}\,|\sin u|}{\sqrt{1 - q\sin^2 u}}.
+\]
+Let $P_i(y) := \prod_{k \neq i}(1 + z_{ik}\phi_k(y_k)) = \bigl(\prod_{k \neq i} c_{ik}^{-1}\bigr)\exp\bigl(i\sum_{k \neq i}\theta_{ik}\phi_k(y_k)\bigr)$ and $U_i(y) := \frac{1}{\tau}\ImPart(P_i(y))$. Because the exponential factor has modulus $1$ everywhere on $Q_n$, using $q\sin^2 u_{ik} \le \theta_{ik}^2 \le q\sin^2\alpha =: x_{\max}$ and $-\ln(1-t) \le t/(1-x_{\max})$ gives
+\[
+  |U_i(y)| \;\le\; \frac{1}{\tau}\prod_{k \neq i}|c_{ik}|^{-1} \;\le\; \frac{1}{\tau}\exp\!\left(\frac{\tau^2}{2(1 - x_{\max})}\right).
+\]
+Furthermore, since $\tilde b_{ij}^{\mathrm{L}} A_{ij} \ge 0$ for every $(i, j)$ and $\frac{\sin u\cos u}{u(1 - q\sin^2 u)} \ge \frac{\sin(2\alpha)}{2\alpha} =: f_{\mathrm{lo}}$ for $|u| \le \alpha$, the degree-$1$ extraction satisfies
+\[
+  \sum_{i \neq j} \frac{\ImPart(z_{ij})}{\tau}\,A_{ij} \;\ge\; f_{\mathrm{lo}} \sum_{i \neq j} \tilde b_{ij}^{\mathrm{L}} A_{ij},
+\]
+requiring zero linear-error absorption.
+
+\textbf{Complex martingale $L^4$ bound.} Averaging over a uniform random subset $R \subseteq [n]$ as in \Cref{thm:bh234} produces the remainder $4\E_{R, y_{R^c}}\bigl[\sum_{i \neq j \in R} \frac{1}{\tau}\ImPart(z_{ij} E_{ij})\widehat{f_{R,y_{R^c}}}_{\nu_R}(\{i, j\})\bigr]$, where $E_{ij} = M_j - 1$ for the complex martingale $M_m = \prod_{k \in R^c, k < m, k \neq i}(1 + \Delta_k)$ with $\Delta_k = 2 z_{ik}\phi_k$. Writing $M_z := (1 - x_{\max})^{-1/2}$, we have $|z_{ik}| \le M_z \tau |\tilde b_{ik}^{\mathrm{L}}|$, so the summed moments $\Sigma_r := \sum_{k \neq i} \E_\nu[|\Delta_k|^r]$ obey
+\[
+  \Sigma_2 \le 4 M_z^2 \tau^2, \qquad
+  \Sigma_3 \le \frac{8 M_z^3 \tau^3 \Lambda(2-q)}{\sqrt{q}}, \qquad
+  \Sigma_4 \le \frac{16 M_z^4 \tau^4 \Lambda^2(4-3q)}{q}.
+\]
+Note that $\tau = (\alpha/\lambda)q^{1/4}$ and $\tau\Lambda = \alpha\sqrt{q}$, so $\Sigma_2 = O(\sqrt{q})$, $\Sigma_3 = O(\alpha^3 q^{1/4})$, and $\Sigma_4 = O(\alpha^4 q^{1/2})$ all vanish as $q \to 0^+$ or $\alpha \to 0^+$! Expanding $|M_{m+1}|^4 = |M_m|^4|1 + \Delta_m|^4$ using $\E[\Delta_m] = 0$ gives $B_4 := \max_m \E[|M_m|^4] \le \exp(6\Sigma_2 + 4\Sigma_3 + \Sigma_4)$, and expanding $|M_{m+1} - 1|^4 = |(M_m - 1) + M_m \Delta_m|^4$ by H\"older gives for $X := \max_m \|M_m - 1\|_{L^4(\nu)}$:
+\[
+  X^4 \;\le\; 6\Sigma_2 B_4^{1/2} X^2 + 4\Sigma_3 B_4^{3/4} X + \Sigma_4 B_4.
+\]
+Using $\sum_{i \neq j} \tilde b_{ij}^4 \le 8$ (contributing $2^{1/4}$ after the $1/4$ restriction factor and $2^{-1/2}$ from $\E[S_{1,2}^{(D)}(f_{R,y_{R^c}})] \le \frac{1}{2} S_{1,2}^{(D)}$), the contraction factor is $\eta_{\mathrm{err}} = 4 \cdot 2^{-1/4} M_z X / f_{\mathrm{lo}}$. Whenever $\eta_{\mathrm{err}} < 1$, the bootstrap closes to
+\[
+  \sqrt{K_2(q)} \;\le\; \frac{\sqrt{8}/\Lambda + e^{\tau^2/(2(1-x_{\max}))}/(\tau f_{\mathrm{lo}})}{1 - \eta_{\mathrm{err}}} \;=\; O(q^{-1/4}).
+\]
+In \texttt{QSharpLW2AndQJump.lean}, fixing rational parameters ($\alpha = 1/16$, $\lambda = 3/4$, giving $\tau = \frac{1}{12}q^{1/4}$ and a uniform elementary bound on $X$) certifies $K_2(q) \le 4275/\sqrt{q}$ for all $q \in (0, 1]$, whence $F_2(q; f) = \E_x[\BH_2(f; \nu_{\rho,x})] \le 4275\sqrt{q}\,S_{1,2}(f)$ and $\LW_2(f) \le 4275 S_{1,2}(f)\int_0^1 q^{-1/2}\,dq = 8550\,S_{1,2}(f)$. Optimizing $(\alpha, \lambda)$ pointwise over $q \in (0, 1]$ and taking the minimum with \Cref{thm:bh234}'s direct bootstrap near $q = 1$ (verified in \texttt{scripts/verify\_constants.py} via 48-point Gauss--Legendre quadrature in $u = \sqrt{q}$) yields $\sup_{q\in(0,1]} \sqrt{q}\,K_2(q) \le 1067.04 \le 1067.1$ and $\LW_2(f) \le 919.67\,S_{1,2}(f) \le 920.6\,S_{1,2}(f)$.
+\end{proof}
+
+\section{\texorpdfstring{$p$}{p}-Biased \texorpdfstring{$(2,4)$}{(2,4)} Hypercontractivity and Multi-Step Hypercube Jumps}\label{sec:qjump}
+
+To pass from degree~$2$ to arbitrary degree $m$ with sub-exponential (quasi-polynomial) growth on $Q_n$, we replace single-step $m \to m-1$ recursions by multi-step jumps $m \to r$ ($2 \le r < m$).
+
+\emph{Conceptual roadmap.} First, we prove an elementary one-bit $p$-biased $(2,4)$ Bonami inequality at noise rate $\eta_4(q) = q^{1/4}/\sqrt{3}$, which tensorizes immediately to $Q_n$ and interpolates with $L^2$ by H\"older to control the $s$-th biased Fourier level weight by $(9/q)^{s/r}\|g\|_{L^{p_r}(\nu)}^2$. Second, factoring $T_{\sqrt{1-q}} = T_{\sqrt{1-q_1}} T_{\sqrt{1-q_2}}$ at $q_2 = \frac{r}{m}q$ and combining hypergraph-Shearer Blei--Loomis--Whitney (\texttt{thm\_A\_LW\_tensor}) with this level-$s$ bound jumps directly from $F_m(q; f)$ to $F_r(\frac{r}{m}q; f)$. Iterating dyadic jumps down to $r = 2$ and plugging in \Cref{thm:sharp-lw2} proves quasi-polynomial growth in $m$ and finite all-noise bounds $\BH(T_\rho f) \le C_\rho S_{1,2}(f)$ for every $\rho \in (0, 1)$.
+
+\begin{lemma}[Elementary $p$-Biased $(2,4)$ Bonami Inequality]\label{lem:pbiased-bonami}
+Let $q \in (0, 1]$, $\rho = \sqrt{1-q}$, $x \in Q_n$, and $\nu = \nu_{\rho, x}$. Define the biased noise operator $(T_\eta^{(\nu)} g)(y) := \sum_{S \subseteq [n]} \eta^{|S|} \hat g_\nu(S) \psi_S^{(q,x)}(y)$ and set $\eta_4(q) := q^{1/4}/\sqrt{3}$.
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item For every $g : Q_n \to \R$, $\|T_{\eta_4(q)}^{(\nu)} g\|_{L^4(\nu)} \le \|g\|_{L^2(\nu)}$.
+  \item For every integer $r \ge 2$, $s \ge 1$, and $g : Q_n \to \R$, setting $p_r = \frac{2r}{r+1}$ and $W_s(g; \nu) := \sum_{|T|=s} \hat g_\nu(T)^2$,
+  \[
+    W_s(g; \nu) \;\le\; \left(\frac{9}{q}\right)^{s/r} \|g\|_{L^{p_r}(\nu)}^2.
+  \]
+  When $q = 1$ (uniform measure), Nelson--Bonami--Beckner $(p_r, 2)$ hypercontractivity tightens the factor $(9/q)^{s/r}$ to $\bigl(\frac{r+1}{r-1}\bigr)^s$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(i) at $n = 1$, write $g = a + b\phi$ with $\E_\nu[\phi] = 0$, $\E_\nu[\phi^2] = 1$, $\E_\nu[\phi^3] = -2\rho x / \sqrt{q}$, and $\E_\nu[\phi^4] = (4 - 3q)/q$. Expanding $(a + \eta b\phi)^4$ with $\eta = q^{1/4}/\sqrt{3}$ ($\eta^2 = \sqrt{q}/3$, $\eta^3 = q^{3/4}/(3\sqrt{3})$, $\eta^4 = q/9$) gives
+\begin{align*}
+  (a^2 + b^2)^2 - \E_\nu[(a + \eta b\phi)^4]
+  &\;=\; (2 - 6\eta^2)a^2 b^2 - 4\eta^3 \E_\nu[\phi^3] a b^3 + (1 - \eta^4 \E_\nu[\phi^4]) b^4 \\
+  &\;\ge\; \bigl(2 - 2\sqrt{q}\bigr)a^2 b^2 - \frac{8}{3\sqrt{3}} q^{1/4}\sqrt{1-q}\,|a|\,|b|^3 + \left(\frac{5}{9} + \frac{q}{3}\right)b^4.
+\end{align*}
+Since $1 - q = (1 - \sqrt{q})(1 + \sqrt{q})$, the discriminant of this quadratic form in $(|a|\,|b|, b^2)$ is nonpositive if and only if
+\[
+  \frac{64}{27}\sqrt{q}(1 - \sqrt{q})(1 + \sqrt{q}) \;\le\; \frac{8}{9}(1 - \sqrt{q})(5 + 3q).
+\]
+When $q = 1$, both sides vanish; when $q \in (0, 1)$, cancelling $1 - \sqrt{q} > 0$ reduces the condition to $8\sqrt{q} + 8q \le 15 + 9q$, i.e.\ $15 - 8\sqrt{q} + q = (1 - \sqrt{q})^2 + 14 - 6\sqrt{q} \ge 7 > 0$. Standard induction on $n$ via Minkowski's inequality in $L^2(\nu)$ (formalized in \texttt{pbiased\_bonami\_24}) lifts the one-bit inequality to all $n \ge 1$.
+
+For~(ii), let $h := P_s^{(\nu)} g = \sum_{|T|=s} \hat g_\nu(T)\psi_T^{(q,x)}$ be the degree-$s$ projection. By~(i) applied to $h$, $\|h\|_{L^4(\nu)} = \eta_4(q)^{-s}\|T_{\eta_4(q)}^{(\nu)} h\|_{L^4(\nu)} \le (9/q)^{s/4}\|h\|_{L^2(\nu)}$. With $p_r = \frac{2r}{r+1}$ and conjugate exponent $p_r' = \frac{2r}{r-1} \in (2, 4]$, we have $\frac{1}{p_r'} = \frac{r-2}{r}\cdot\frac{1}{2} + \frac{2}{r}\cdot\frac{1}{4}$, so H\"older interpolation gives
+\[
+  \|h\|_{L^{p_r'}(\nu)} \;\le\; \|h\|_{L^2(\nu)}^{1 - 2/r}\|h\|_{L^4(\nu)}^{2/r} \;\le\; \left(\frac{9}{q}\right)^{s/(2r)} \|h\|_{L^2(\nu)}.
+\]
+By orthogonality and H\"older duality, $\|h\|_{L^2(\nu)}^2 = \langle g, h\rangle_\nu \le \|g\|_{L^{p_r}(\nu)}\|h\|_{L^{p_r'}(\nu)}$, so dividing by $\|h\|_{L^2(\nu)}$ and squaring gives $W_s(g; \nu) = \|h\|_{L^2(\nu)}^2 \le (9/q)^{s/r}\|g\|_{L^{p_r}(\nu)}^2$. At $q = 1$, Bonami--Beckner hypercontractivity~\cite{Bonami1970,Beckner1975} gives $\|h\|_{p_r'} \le (p_r' - 1)^{s/2}\|h\|_2 = \bigl(\frac{r+1}{r-1}\bigr)^{s/2}\|h\|_2$, yielding $\bigl(\frac{r+1}{r-1}\bigr)^s$. (The exact Gaussian analogue under Nelson's hypercontractivity~\cite{Nelson1973} gives the same factor $\bigl(\frac{r+1}{r-1}\bigr)^s$ for every $q \in (0, 1]$.)
+\end{proof}
+
+\begin{theorem}[Multi-Step Hypercube Jump, Quasi-Polynomial All-Degree Bound, and All-Noise Closure]\label{thm:qjump}
+Let $n \ge 1$ and $f : Q_n \to \R$ be arbitrary.
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item \emph{Multi-step jump:} For all integers $2 \le r < m$ ($s := m - r$) and every $q \in (0, 1]$, setting $q_2 := \frac{r}{m}q$ and $q_1 := \frac{q - q_2}{1 - q_2} \in (0, 1]$,
+  \[
+    F_m(q; f) \;\le\; \frac{m}{r}\cdot\frac{m^m}{s^s r^r \binom{m}{r}}\left(\frac{9}{q_1}\right)^{s/r} F_r(q_2; f),
+  \]
+  with $(9/q_1)^{s/r}$ improvable to $\bigl(\frac{r+1}{r-1}\bigr)^s$ when $q = 1$ (so $q_1 = 1$).
+  \item \emph{Quasi-polynomial degree growth:} For every integer $m \ge 1$,
+  \[
+    \BH_m(f) \;\le\; 4275\,(8m)^{3\lceil\log_2 m\rceil}\,S_{1,2}(f),
+  \]
+  and optimizing the jump schedule $2 = r_0 < r_1 < \dots < r_L = m$ yields $\BH_m(f) \le \exp\bigl((\frac{3}{4}\ln 2 + o(1))(\log_2 m)^2\bigr) S_{1,2}(f)$.
+  \item \emph{All-noise closure:} For every $\rho \in (0, 1)$, there exists a constant $C_\rho < \infty$ independent of $n$ such that $\BH(T_\rho f) \le C_\rho\,S_{1,2}(f)$ for all $n \ge 1$ and all $f : Q_n \to \R$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(i), note $(1 - q_1)(1 - q_2) = 1 - q$ and $q_1(1 - q_2) = q - q_2 = \frac{s}{m}q$. Fix $x \in Q_n$. By the hypergraph-Shearer Loomis--Whitney inequality (\texttt{thm\_A\_LW\_tensor} in \texttt{BohnenblustHilleAndExactReduction.lean}, whose 4-line H\"older factorization mirrors \Cref{lem:ordered-blw} below) applied to $v_S := u_S(q, x)$ ($|S|=m$),
+\[
+  m(m!)^{1/m}\left(\sum_{|S|=m} |u_S(q, x)|^{p_m}\right)^{\frac{m+1}{m}}
+  \;\le\; \frac{m(r!)^{1/r}}{\binom{m}{r}} \left(\sum_{|R|=r}\left(\sum_{\substack{|S|=m \\ R \subseteq S}} u_S(q, x)^2\right)^{\frac{r}{r+1}}\right)^{\frac{r+1}{r}}.
+\]
+For each $R$ with $|R| = r$, consider $g_R := u_R(q_2, \cdot)$. Since $(1-q_1)(1-q_2) = 1-q$, for every $T$ disjoint from $R$ with $|T|=s$ we have $\widehat{(g_R)}_{\nu_{\sqrt{1-q_1}, x}}(T) = q_1^{s/2}(1-q_2)^{s/2} u_{R\cup T}(q, x)$. Summing over $|T|=s$ disjoint from $R$ and applying \Cref{lem:pbiased-bonami}(ii) gives
+\[
+  \bigl(q_1(1-q_2)\bigr)^s \sum_{\substack{|S|=m \\ R \subseteq S}} u_S(q, x)^2
+  \;\le\; W_s(g_R; \nu_{\sqrt{1-q_1}, x}) \;\le\; \left(\frac{9}{q_1}\right)^{s/r} \|g_R\|_{L^{p_r}(\nu_{\sqrt{1-q_1}, x})}^2.
+\]
+Raising both sides to $r/(r+1) = p_r/2$, summing over $|R|=r$, interchanging $\sum_{|R|=r}$ with $\E_{y \sim \nu_{\sqrt{1-q_1}, x}}$, pulling $\E_y$ outside $(\cdot)^{(r+1)/r}$ by Jensen's inequality (since $(r+1)/r > 1$), multiplying by $q^m$, and taking $\E_x$ (using stationarity of $\nu_{\sqrt{1-q_1}, x}$ under uniform $x \in Q_n$) gives
+\[
+  F_m(q; f) \;\le\; \frac{m}{r\binom{m}{r}}\cdot\frac{q^m}{(q_1(1-q_2))^s q_2^r}\left(\frac{9}{q_1}\right)^{s/r} F_r(q_2; f).
+\]
+Substituting $q_1(1-q_2) = \frac{s}{m}q$ and $q_2 = \frac{r}{m}q$ cancels $q^m$ identically and produces $\frac{m^m}{s^s r^r}$, proving~(i).
+
+For~(ii), at $m = 1$ we have $\BH_1(f) = (\sum_i |\hat f(\{i\})|)^2 \le (\E[\sum_i |D_i f|])^2 \le S_{1,2}(f)$. For $m \ge 2$, fix $M \ge m$ and induct on $k \in \{2, \dots, m\}$ to prove $F_k(k/M; f) \le 4275(8M)^{3\lceil\log_2 k\rceil} S_{1,2}(f)$. At $k = 2$, \Cref{thm:sharp-lw2}(ii) gives $F_2(2/M; f) \le 4275\sqrt{2/M}\,S_{1,2}(f) \le 4275(8M)^3 S_{1,2}(f)$. For $k \ge 3$, jump to $r = 2$ (if $k=3$) or $r = \lfloor k/2 \rfloor$ (if $k \ge 4$), so $s = k - r \le 2r$ and $\lceil\log_2 r\rceil + 1 \le \lceil\log_2 k\rceil$. Here $q_1 = \frac{s/M}{1 - r/M} \ge \frac{s}{M} \ge \frac{1}{M}$, so $(9/q_1)^{s/r} \le (9M)^2$, while the maximal binomial-expansion term satisfies $\frac{k^k}{s^s r^r \binom{k}{r}} \le k + 1$ and $\frac{k}{r}(k+1) \le 3k \le 3M$. Thus the step multiplier is at most $3M(9M)^2 = 243 M^3 \le (8M)^3$, completing the induction; setting $k = M = m$ gives $\BH_m(f) = F_m(1; f) \le 4275(8m)^{3\lceil\log_2 m\rceil} S_{1,2}(f)$. (Using the sharper dyadic schedule $r_j \approx m^{j/L}$ and $1067.1\sqrt{q}$ gives $\exp((\frac{3}{4}\ln 2 + o(1))(\log_2 m)^2)$.)
+
+For~(iii), since $\widehat{T_\rho f}(S) = \rho^{|S|}\hat f(S)$, we have $\BH_m(T_\rho f) = \rho^{2m}\BH_m(f)$. Because $(8m)^{3\lceil\log_2 m\rceil} = \exp(O((\ln m)^2))$ grows slower than $(\frac{1+\rho^2}{2\rho^2})^m$, the series $\sum_{m=1}^\infty \rho^{2m} \cdot 4275(8m)^{3\lceil\log_2 m\rceil}$ converges to a finite constant $C_\rho$ independent of $n$, giving $\BH(T_\rho f) \le C_\rho S_{1,2}(f)$ (\texttt{thm\_all\_noise\_BH\_finite\_S12}).
+\end{proof}
+
+\section{Continuous Gaussian Transfer, Degree-2 Bound, and Exact Polynomial OU Heat-Flow}\label{sec:gauss}
+
+We now move to $(\R^d, \gamma_d)$, where the absence of biased $q^{-1/2}$ hypercube blowup sharpens both the degree-$2$ constant (by $11\times$) and the all-degree growth (from quasi-polynomial down to exact cubic polynomial $O(m^3)$). All proofs in Sections~\ref{sec:gauss}--\ref{sec:1d} are analytic and cross-checked numerically in \texttt{scripts/verify\_constants.py}.
+
+\subsection{Block-CLT Transfer and Exact Constant-1 Closures}
+
+\emph{Conceptual roadmap.} Embedding $F : \R^d \to \R$ into $Q_{dK}$ via block-standardized coordinates $Z_j^{(K)} = K^{-1/2}\sum_{r=1}^K x_{j,r}$ scales both $S_{1,2}$ and every $\BH_m$ linearly by $K$ with exact ratio $1$, so any hypercube constant transfers verbatim to $\gamma_d$. Conversely, inside $\gamma_d$ the ordered-tensor representation unifies diagonal and off-diagonal Hermite modes and yields immediate constant-$1$ closures for $d = 1$, rotated ridge functions, and constant-weight Dirichlet forms.
+
+\begin{proposition}[Block-CLT Transfer and Exact Constant-1 Closures]\label{prop:clt}
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item \emph{Block-CLT transfer:} Let $F \in C^2(\R^d)$ have polynomially bounded derivatives up to order~$2$, and set $f_K(x) := F(Z_1^{(K)}, \dots, Z_d^{(K)})$ on $Q_{dK}$ with $Z_j^{(K)} = K^{-1/2}\sum_{r=1}^K x_{j,r}$. Then for every $m \ge 1$,
+  \[
+    \lim_{K \to \infty} \frac{S_{1,2}(f_K)}{K} \;=\; S_{1,2}^{\gamma_d}(F), \qquad
+    \lim_{K \to \infty} \frac{\BH_m(f_K)}{K} \;=\; \BH_{\gamma_d, m}(F),
+  \]
+  and $\liminf_{K \to \infty} \BH(f_K)/K \ge \BH_{\gamma_d}(F)$. Consequently, any dimension-free hypercube bound $\BH_m(f) \le C_m S_{1,2}(f)$ (or $\BH(f) \le C_0 S_{1,2}(f)$) transfers to $\gamma_d$ with the same constant for all $F \in H^1(\gamma_d)$.
+  \item \emph{Exact constant-$1$ closures:} For every $F \in H^1(\gamma_d)$: (a)~at $d = 1$, $\BH_{\gamma_1}(F) = S_{1,2}^{\gamma_1}(F)$; (b)~for every rotated ridge function $F(Z) = \phi(\theta\cdot Z)$ ($\theta \in S^{d-1}$, $\phi \in H^1(\gamma_1)$), $\BH_{\gamma_d}(F) \le S_{1,2}^{\gamma_d}(F)$, with equality at $\theta = (d^{-1/2}, \dots, d^{-1/2})$; (c)~for every $F \in H^1(\gamma_d)$, $\BH_{\gamma_d}(F) \le \bigl(\sum_{j=1}^d \|\partial_j F\|_{L^2(\gamma_d)}\bigr)^2$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For~(i), flipping bit $x_{j,r}$ shifts $Z_j^{(K)}$ by $-2 x_{j,r}/\sqrt{K}$, so by Taylor's theorem $D_{j,r} f_K(x) = \frac{x_{j,r}}{\sqrt{K}}\partial_j F(Z^{(K)}) + O_F(K^{-1})$ in $L^2$. Summing $|D_{j,r} f_K|$ over $r \in [K]$ and $j \in [d]$ gives $K^{-1/2}\sum_{j,r}|D_{j,r} f_K| \to \sum_{j=1}^d |\partial_j F(Z)|$ in $L^2$, yielding $S_{1,2}(f_K)/K \to S_{1,2}^{\gamma_d}(F)$. On the Fourier side, for a subset $S \subseteq [d]\times[K]$ with block sizes $\alpha = (\alpha_1, \dots, \alpha_d)$ ($|\alpha|=m$), symmetry within each block implies that $\hat f_K(S)$ depends only on $\alpha$, while the normalized block elementary symmetric polynomial $\binom{K}{\alpha_j}^{-1/2}\sum_{|A|=\alpha_j}\chi_A(x_j)$ converges in $L^2$ to $h_{\alpha_j}(Z_j)$. Hence $|\hat f_K(S)| = \binom{K}{\alpha}^{-1/2}(|c_\alpha| + o(1)) = \sqrt{\alpha!}\,K^{-m/2}(|c_\alpha| + o(1))$ with multiplicity $\prod_{j=1}^d \binom{K}{\alpha_j} = (1 + O(K^{-1})) K^m / \alpha!$. Substituting into $\BH_m(f_K)$ gives
+\begin{align*}
+  \frac{\BH_m(f_K)}{K} &\;=\; m(m!)^{1/m}\left(\sum_{|\alpha|=m} \frac{1 + o(1)}{\alpha!}\,\bigl(\sqrt{\alpha!}\,|c_\alpha|\bigr)^{\frac{2m}{m+1}}\right)^{\frac{m+1}{m}} \\
+  &\;\longrightarrow\; m\left(\sum_{|\alpha|=m} \binom{m}{\alpha}^{\frac{1}{m+1}} |c_\alpha|^{\frac{2m}{m+1}}\right)^{\frac{m+1}{m}} \;=\; \BH_{\gamma_d, m}(F).
+\end{align*}
+Fatou's lemma over $m \ge 1$ and density of polynomials in $H^1(\gamma_d)$ complete~(i).
+
+For~(ii), at $d = 1$ we have $\BH_{\gamma_1,m}(F) = m c_m^2$, summing to $\E[(F')^2] = S_{1,2}^{\gamma_1}(F)$. For a ridge function $F(Z) = \phi(\theta\cdot Z)$ ($\|\theta\|_2 = 1$), the Hermite addition formula gives $c_\alpha = c_{|\alpha|}(\phi)\sqrt{\binom{|\alpha|}{\alpha}}\,\theta^\alpha$, so $\BH_{\gamma_d, m}(F) = m c_m(\phi)^2 \|\theta\|_{2m/(m+1)}^{2m}$. Since $\frac{m+1}{2m} = \frac{1}{m}\cdot 1 + \frac{m-1}{m}\cdot\frac{1}{2}$, H\"older's inequality yields $\|\theta\|_{2m/(m+1)}^{2m} \le \|\theta\|_1^2 \|\theta\|_2^{2(m-1)} = \|\theta\|_1^2$, and summing over $m$ gives $\BH_{\gamma_d}(F) \le \|\theta\|_1^2 \E[(\phi')^2] = S_{1,2}^{\gamma_d}(F)$. Finally, for any positive weights $w_1, \dots, w_d$ with $\sum_j w_j = 1$, H\"older with $(m+1, \frac{m+1}{m})$ relative to the probability distribution $\binom{m}{\alpha} w^\alpha$ on $\{|\alpha| = m\}$ plus weighted AM--GM $w^{-\alpha/m} \le \frac{1}{m}\sum_j \alpha_j w_j^{-1}$ gives
+\[
+  \BH_{\gamma_d,m}(F) \;\le\; m\sum_{|\alpha|=m} w^{-\alpha/m} c_\alpha^2 \;\le\; \sum_{j=1}^d w_j^{-1} \sum_{|\alpha|=m} \alpha_j c_\alpha^2.
+\]
+Summing over $m \ge 1$ yields $\BH_{\gamma_d}(F) \le \sum_{j=1}^d w_j^{-1}\|\partial_j F\|_2^2$, and minimizing over $w_j = \|\partial_j F\|_2 / \sum_k \|\partial_k F\|_2$ gives~(c).
+\end{proof}
+
+\subsection{Continuous Gaussian Riesz--Sine Degree-2 Bound}
+
+\emph{Conceptual roadmap.} Expressing $\BH_{\gamma_d, 2}(F) = \bigl(\sum_{i,k=1}^d |H_{ik}|^{4/3}\bigr)^{3/2}$ in terms of the symmetric Hessian matrix $H_{ik} = \E[\partial_i\partial_k F]$ allows us to apply the row-balanced matrix $\tilde b$ of \Cref{lem:row-balance} including the diagonal. Splitting $Z = a X + b Y$ ($a^2 + b^2 = 1$) and differentiating $\Psi_i(\tau) = e^{\frac{1}{2}\tau^2 \|\tilde b_i\|_2^2}\E[\partial_i F(aX+bY)\sin(\tau\langle \tilde b_i, X\rangle)]$ via Gaussian integration by parts cancels the quadratic Gaussian term identically and extracts $\sum_{i,k} \tilde b_{ik} H_{ik} = \BH_{\gamma_d, 2}(F)^{1/2}$ plus a zero-mean error kernel $\bar E_i(\tau, X)$. By Mehler contraction in $L^4(\gamma_1)$, $\|\bar E_i(\tau, X)\|_4$ is monotone in $\|\tilde b_i\|_2 \le 1$, closing the finite-$d$ self-bounding bootstrap to $K_2^* \le 16.413$.
+
+\begin{theorem}[Gaussian Degree-2 Riesz--Sine Bound]\label{thm:gauss-bh2}
+For every $d \ge 1$ and every $F \in H^1(\gamma_d)$,
+\[
+  \BH_{\gamma_d, 2}(F) \;\le\; 16.413\,S_{1,2}^{\gamma_d}(F),
+  \qquad\text{and}\qquad
+  F_2^{\gamma_d}(q; F) \;\le\; 16.413\,q\,S_{1,2}^{\gamma_d}(F) \quad \forall\, q \in (0, 1].
+\]
+In particular, $\LW_2^{\gamma_d}(F) = \int_0^1 \frac{F_2^{\gamma_d}(q; F)}{q}\,dq \le 16.413\,S_{1,2}^{\gamma_d}(F)$.
+\end{theorem}
+\begin{proof}
+By polynomial density in $H^1(\gamma_d)$, assume $F$ is a smooth polynomial on $\R^d$. Fix $d \ge 1$ and let $K_2^*(d) := \sup \{ \BH_{\gamma_d, 2}(G)/S_{1,2}^{\gamma_d}(G) : G \in H^1(\gamma_d),\, S_{1,2}^{\gamma_d}(G) > 0 \}$. By \Cref{prop:clt}(ii)(c) and Cauchy--Schwarz, $\BH_{\gamma_d,2}(G) \le (\sum_{j=1}^d \|\partial_j G\|_2)^2 \le d\sum_j \|\partial_j G\|_2^2 \le d\,S_{1,2}^{\gamma_d}(G)$, so $K_2^*(d) \le d < \infty$.
+
+Let $H_{ik} := \E_{\gamma_d}[\partial_i\partial_k F]$, so $T := \sum_{i,k=1}^d |H_{ik}|^{4/3} = \BH_{\gamma_d, 2}(F)^{2/3}$; assume $T > 0$. Apply \Cref{lem:row-balance} (including the diagonal) to $c_{ik} = \sgn(H_{ik})|H_{ik}|^{1/3} T^{-1/4}$ to obtain $\tilde b$ with $\sum_{i,k} \tilde b_{ik} H_{ik} = T^{3/4} = \BH_{\gamma_d, 2}(F)^{1/2}$, $\rho_i := \|\tilde b_i\|_2 \le 1$ for all $i$, and $\sum_{i,k} \tilde b_{ik}^4 \le 8$. Fix $a, b > 0$ with $a^2 + b^2 = 1$, $\tau > 0$, and independent $X, Y \sim \gamma_d$. Define
+\[
+  \Psi_i(s) \;:=\; e^{\frac{1}{2} s^2 \rho_i^2}\,\E_{X,Y}\bigl[\partial_i F(aX + bY)\,\sin(s\langle \tilde b_i, X\rangle)\bigr].
+\]
+Differentiating in $s$ and applying Gaussian integration by parts in $X$ ($\E_X[g(X)\langle \tilde b_i, X\rangle] = \sum_k \tilde b_{ik}\E_X[\partial_{X_k} g(X)]$) to $\E_X[\partial_i F(aX+bY)\cos(s\langle \tilde b_i, X\rangle)\langle \tilde b_i, X\rangle]$ cancels $s\rho_i^2\sin(s\langle \tilde b_i, X\rangle)$ identically:
+\[
+  \Psi_i'(s) \;=\; a\,e^{\frac{1}{2}s^2 \rho_i^2}\sum_{k=1}^d \tilde b_{ik}\,\E_{X,Y}\bigl[(\partial_i\partial_k F)(aX + bY)\,\cos(s\langle \tilde b_i, X\rangle)\bigr].
+\]
+Integrating $s$ from $0$ to $\tau$ (with $\Psi_i(0) = 0$), dividing by $a\tau$, and summing over $i$ yields
+\[
+  \frac{1}{a\tau}\sum_{i=1}^d \Psi_i(\tau) \;=\; \sum_{i,k=1}^d \tilde b_{ik}\,\E_X\!\left[\bigl(1 + \bar E_i(\tau, X)\bigr)\,\E_Y\bigl[(\partial_i\partial_k F)(aX + bY)\bigr]\right],
+\]
+where $\bar E_i(\tau, X) := \frac{1}{\tau}\int_0^\tau \bigl(e^{\frac{1}{2}s^2\rho_i^2}\cos(s\langle \tilde b_i, X\rangle) - 1\bigr)\,ds$.
+
+On the left-hand side, since $|\sin(\cdot)| \le 1$ and $\rho_i \le 1$,
+\[
+  \left|\frac{1}{a\tau}\sum_{i=1}^d \Psi_i(\tau)\right| \;\le\; \frac{e^{\tau^2/2}}{a\tau}\,\E_{\gamma_d}\!\left[\sum_{i=1}^d |\partial_i F|\right] \;\le\; \frac{e^{\tau^2/2}}{a\tau}\sqrt{S_{1,2}^{\gamma_d}(F)}.
+\]
+On the right-hand side, the constant term $1$ evaluates to $\sum_{i,k} \tilde b_{ik} H_{ik} = \BH_{\gamma_d, 2}(F)^{1/2}$. For the error term, set $F_X(Y) := F(aX + bY)$, which satisfies $H_{ik}(F_X) = b^2\E_Y[(\partial_i\partial_k F)(aX+bY)]$ and $\E_X[S_{1,2}^{\gamma_d}(F_X)] = b^2 S_{1,2}^{\gamma_d}(F)$. Applying H\"older $(4, 4/3)$ over $(i, k)$ for fixed $X$, then Cauchy--Schwarz over $X$, then Jensen on $\E_X[(\cdot)^{1/2}] \le (\E_X[\cdot])^{1/2}$ yields
+\[
+  \left|\sum_{i,k=1}^d \tilde b_{ik}\,\E_X\bigl[\bar E_i(\tau, X)\cdot b^{-2} H_{ik}(F_X)\bigr]\right|
+  \;\le\; \frac{1}{b^2}\left(\sum_{i,k=1}^d \tilde b_{ik}^4\,\E_X\bigl[\bar E_i(\tau, X)^4\bigr]\right)^{1/4} \left(\E_X[\BH_{\gamma_d, 2}(F_X)]\right)^{1/2}.
+\]
+To bound $\E_X[\bar E_i(\tau, X)^4]$ uniformly in $\rho_i \in [0, 1]$, observe that $\langle \tilde b_i, X\rangle \stackrel{d}{=} \rho_i G$ with $G \sim \gamma_1$. Expanding the Hermite generating function $e^{\frac{1}{2}\lambda^2}\cos(\lambda G) - 1 = \sum_{j=1}^\infty \frac{(-1)^j \lambda^{2j}}{\sqrt{(2j)!}} h_{2j}(G)$ and integrating in $s \in [0, \tau]$ gives
+\[
+  \bar E(\tau\rho_i, G) \;=\; \sum_{j=1}^\infty \rho_i^{2j}\,\frac{(-1)^j \tau^{2j}}{(2j+1)\sqrt{(2j)!}}\,h_{2j}(G) \;=\; \bigl(P_{-\ln\rho_i} \bar E(\tau, \cdot)\bigr)(G).
+\]
+Because the Ornstein--Uhlenbeck semigroup $P_t$ is a contraction on $L^4(\gamma_1)$ by Jensen's inequality in Mehler's formula, $\|\bar E_i(\tau, X)\|_{L^4(\gamma_d)} = \|\bar E(\tau\rho_i, G)\|_{L^4(\gamma_1)} \le \|\bar E(\tau, G)\|_{L^4(\gamma_1)} =: \bar M_4(\tau)$ for every $\rho_i \in [0, 1]$. Using $\sum_{i,k} \tilde b_{ik}^4 \le 8$ and $\E_X[\BH_{\gamma_d, 2}(F_X)] \le K_2^*(d) b^2 S_{1,2}^{\gamma_d}(F)$ therefore yields
+\[
+  \BH_{\gamma_d, 2}(F)^{1/2} \;\le\; \left(\frac{e^{\tau^2/2}}{a\tau} + \frac{8^{1/4}\,\bar M_4(\tau)}{b}\sqrt{K_2^*(d)}\right)\sqrt{S_{1,2}^{\gamma_d}(F)}.
+\]
+Taking the supremum over $F$ gives $\bigl(1 - \frac{8^{1/4}\bar M_4(\tau)}{b}\bigr)\sqrt{K_2^*(d)} \le \frac{e^{\tau^2/2}}{a\tau}$. Evaluating at $\tau = 0.461$, $a = 0.841$, $b = \sqrt{1 - a^2} \approx 0.541035$ (cross-checked in \texttt{scripts/verify\_constants.py} between 1D composite Gauss--Legendre quadrature and the exact closed-form 4D Gaussian expectation integral to $2.73 \times 10^{-14}$) gives $\bar M_4(0.461) = 0.09391722\dots$, $8^{1/4}\bar M_4(0.461)/b = 0.291939\dots < 1$, and $K_2^*(d) \le 16.412006 < 16.413$ uniformly in $d$.
+
+Finally, for any $q \in (0, 1]$ and $x \in \R^d$, applying the bound to $F_{q,x}(W) := F(\sqrt{1-q}\,x + \sqrt{q}\,W)$ (which satisfies $H_{ik}(F_{q,x}) = q(P_t\partial_i\partial_k F)(x)$ and $\E_x[S_{1,2}^{\gamma_d}(F_{q,x})] = q\,S_{1,2}^{\gamma_d}(F)$) yields $F_2^{\gamma_d}(q; F) = \E_x[\BH_{\gamma_d, 2}(F_{q,x})] \le 16.413\,q\,S_{1,2}^{\gamma_d}(F)$, and integrating $dq/q$ over $(0, 1]$ gives $\LW_2^{\gamma_d}(F) \le 16.413\,S_{1,2}^{\gamma_d}(F)$.
+\end{proof}
+
+\subsection{Exact Polynomial Ornstein--Uhlenbeck Heat-Flow}
+
+\emph{Conceptual roadmap.} Differentiating the $\varepsilon$-regularized $L^2(\ell^{p_r})$ norm $\Phi_{r,\varepsilon}(q) = \E_{\gamma_d}[N_{r,\varepsilon}(q,x)^2]$ along the OU heat flow $e^{-t} = \sqrt{1-q}$ and integrating by parts cancels the $(1-q)$ factor inside the Hessian term while producing an exact nonnegative $\frac{2-p_r}{1-q}\E[\|\nabla_x N_{r,\varepsilon}\|_2^2]$ gradient dissipation. Applying pointwise H\"older and an exact constant-$1$ ordered-tensor Blei--Loomis--Whitney inequality bounds $-\Phi_{r,\varepsilon}'(q)$ from below by $(p_r - 1)\Phi_{r+1}(q)$ with zero $0/0$ singularity. Integrating by parts over $q \in (0, 1)$ and telescoping with weights $\frac{2}{r(r-1)}$ reduces every degree $m \ge 2$ polynomially to $\LW_2^{\gamma_d}(F) \le 16.413\,S_{1,2}^{\gamma_d}(F)$.
+
+\begin{lemma}[Ordered-Tensor Blei--Loomis--Whitney Inequality]\label{lem:ordered-blw}
+Let $d \ge 1$, $r \ge 1$, and $T : [d]^{r+1} \to \R$ be any symmetric $(r+1)$-tensor, with $p_r = \frac{2r}{r+1}$ and $p_{r+1} = \frac{2(r+1)}{r+2}$. Then
+\[
+  \left(\sum_{i \in [d]^{r+1}} |T(i)|^{p_{r+1}}\right)^{2/p_{r+1}}
+  \;\le\; \left(\sum_{j \in [d]^r} \left(\sum_{k=1}^d T(j, k)^2\right)^{p_r/2}\right)^{2/p_r}.
+\]
+\end{lemma}
+\begin{proof}
+Set $W(j) := \sum_{k=1}^d T(j, k)^2$, $Y(j) := W(j)^{r/(r+1)}$ ($j \in [d]^r$), and $Z := \sum_{j \in [d]^r} Y(j)$. For each $i = (i_1,\dots,i_{r+1}) \in [d]^{r+1}$ with $T(i) \neq 0$, write $i_{-a} \in [d]^r$ for the tuple with coordinate $a$ deleted and factor $|T(i)|^{p_{r+1}} = f_1(i)^{\frac{r+1}{r+2}} f_2(i)^{\frac{1}{r+2}}$, where
+\[
+  f_1(i) \;:=\; \prod_{a=1}^{r+1} \left(\frac{T(i)^2}{W(i_{-a})^{\frac{1}{r+1}}}\right)^{\frac{1}{r+1}}, \qquad
+  f_2(i) \;:=\; \prod_{a=1}^{r+1} Y(i_{-a})^{\frac{1}{r}}.
+\]
+By $(r+1)$-way AM--GM and symmetry of $T$, $\sum_i f_1(i) \le \frac{1}{r+1}\sum_{a=1}^{r+1}\sum_i T(i)^2 W(i_{-a})^{-1/(r+1)} = \sum_j W(j)^{r/(r+1)} = Z$. By the Loomis--Whitney inequality~\cite{LoomisWhitney1949} on $[d]^{r+1}$, $\sum_i f_2(i) \le \prod_{a=1}^{r+1}(\sum_j Y(j))^{1/r} = Z^{(r+1)/r}$. H\"older's inequality with $(\frac{r+2}{r+1}, r+2)$ therefore gives $\sum_i |T(i)|^{p_{r+1}} \le Z^{\frac{r+1}{r+2}}\cdot (Z^{\frac{r+1}{r}})^{\frac{1}{r+2}} = Z^{\frac{(r+1)^2}{r(r+2)}}$, and raising both sides to $\frac{r+2}{r+1} = \frac{2}{p_{r+1}}$ yields $Z^{(r+1)/r} = Z^{2/p_r}$.
+\end{proof}
+
+\begin{theorem}[Exact Polynomial OU Heat-Flow Bounds in $\gamma_d$]\label{thm:ou-flow}
+For every $d \ge 1$ and every $F \in H^1(\gamma_d)$:
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item For every integer $r \ge 2$ (with $N_r(q, x) := \bigl(\sum_{|\alpha|=r}\binom{r}{\alpha}|P_t\partial^\alpha F(x)|^{p_r}\bigr)^{1/p_r}$ and $e^{-t}=\sqrt{1-q}$),
+  \[
+    \LW_r^{\gamma_d}(F) - \frac{1}{r}\BH_{\gamma_d, r}(F) \;\ge\; \frac{r - 1}{r + 1}\,\LW_{r+1}^{\gamma_d}(F) + \frac{2}{r(r+1)}\int_0^1 \frac{q^r}{(1 - q)(r - 1)!}\,\E_x\bigl[\|\nabla_x N_r(q,x)\|_2^2\bigr]\,dq.
+  \]
+  \item Summing over $r \ge 2$ and combining with \Cref{thm:gauss-bh2} yields
+  \[
+    \sum_{r=2}^\infty \frac{2}{r^2(r - 1)}\BH_{\gamma_d, r}(F) \;\le\; \LW_2^{\gamma_d}(F) \;\le\; 16.413\,S_{1,2}^{\gamma_d}(F),
+  \]
+  and for every integer $m \ge 2$,
+  \[
+    \LW_m^{\gamma_d}(F) \;\le\; 8.207\,m(m - 1)\,S_{1,2}^{\gamma_d}(F), \qquad
+    \BH_{\gamma_d, m}(F) \;\le\; 8.207\,m^2(m - 1)\,S_{1,2}^{\gamma_d}(F).
+  \]
+  \item For every $t > 0$, $\BH_{\gamma_d}(P_t F) \le \Bigl(e^{-2t} + 8.207\cdot\frac{2 e^{-4t}(2 + e^{-2t})}{(1 - e^{-2t})^4}\Bigr) S_{1,2}^{\gamma_d}(F) = O(t^{-4})\,S_{1,2}^{\gamma_d}(F)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+First assume $F$ is a smooth polynomial on $\R^d$. Fix $r \ge 2$, $p = p_r = \frac{2r}{r+1} \in [4/3, 2)$, and $\varepsilon > 0$. For $q \in (0, 1)$ with $e^{-t} = \sqrt{1-q}$, write $a_\alpha(q, x) := (P_t\partial^\alpha F)(x)$ ($|\alpha| = r$), $g_{\alpha+e_k}(q, x) := (P_t\partial^{\alpha+e_k} F)(x)$, $u_\alpha := \sqrt{a_\alpha^2 + \varepsilon^2}$, $N_{r,\varepsilon} := \bigl(\sum_{|\alpha|=r}\binom{r}{\alpha} u_\alpha^p\bigr)^{1/p}$, and $\Phi_{r,\varepsilon}(q) := \E_{\gamma_d}[N_{r,\varepsilon}(q, x)^2]$.
+
+Since $t = -\frac{1}{2}\ln(1-q)$ gives $\frac{dt}{dq} = \frac{1}{2(1-q)}$, the OU heat equation $\partial_t(P_t G) = -L_{\mathrm{OU}}(P_t G)$ and commutation $\partial_k(P_t G) = \sqrt{1-q}\,P_t(\partial_k G)$ yield $\partial_q a_\alpha = -\frac{1}{2(1-q)} L_{\mathrm{OU}} a_\alpha$ and $\partial_k a_\alpha = \sqrt{1-q}\,g_{\alpha+e_k}$. Setting $\psi_\alpha := \binom{r}{\alpha} u_\alpha^{p-2} a_\alpha$, we have $\frac{\partial (N_{r,\varepsilon}^2)}{\partial a_\alpha} = 2 N_{r,\varepsilon}^{2-p}\psi_\alpha$ and $\partial_k N_{r,\varepsilon} = N_{r,\varepsilon}^{1-p}\sum_{|\alpha|=r}\psi_\alpha \partial_k a_\alpha$. Integrating by parts with $\E[\varphi\,L_{\mathrm{OU}} a_\alpha] = \E[\langle\nabla\varphi, \nabla a_\alpha\rangle]$ and applying the product rule in $x_k$ cancels $(1-q)$ in the $\partial_k\psi_\alpha$ term identically:
+\[
+  -\frac{d}{dq}\Phi_{r,\varepsilon}(q) \;=\; \E_{\gamma_d}\!\left[N_{r,\varepsilon}^{2-p}\sum_{|\alpha|=r}\binom{r}{\alpha} u_\alpha^{p-4}\bigl((p-1)a_\alpha^2 + \varepsilon^2\bigr)\sum_{k=1}^d g_{\alpha+e_k}^2\right] + \frac{2 - p}{1 - q}\,\E_{\gamma_d}\bigl[\|\nabla_x N_{r,\varepsilon}\|_2^2\bigr].
+\]
+Because $p < 2$, $(p-1)a_\alpha^2 + \varepsilon^2 \ge (p-1)u_\alpha^2$. Writing $G_\alpha := (\sum_{k=1}^d g_{\alpha+e_k}^2)^{1/2}$, pointwise H\"older's inequality with exponents $(\frac{2}{p}, \frac{2}{2-p})$ yields
+\[
+  \sum_{|\alpha|=r}\binom{r}{\alpha} G_\alpha^p \;\le\; \left(\sum_{|\alpha|=r}\binom{r}{\alpha} u_\alpha^{p-2} G_\alpha^2\right)^{p/2} \left(\sum_{|\alpha|=r}\binom{r}{\alpha} u_\alpha^p\right)^{(2-p)/2},
+\]
+so raising to $2/p$ gives $\bigl(\sum_{|\alpha|=r}\binom{r}{\alpha} G_\alpha^p\bigr)^{2/p} \le N_{r,\varepsilon}^{2-p}\sum_{|\alpha|=r}\binom{r}{\alpha} u_\alpha^{p-2} G_\alpha^2$. Applying \Cref{lem:ordered-blw} to the symmetric $(r+1)$-tensor $T(i_1,\dots,i_{r+1}) = g_{e_{i_1}+\dots+e_{i_{r+1}}}(q,x)$ then yields
+\[
+  -\frac{d}{dq}\Phi_{r,\varepsilon}(q) \;\ge\; (p_r - 1)\,\Phi_{r+1}(q) + \frac{2 - p_r}{1 - q}\,\E_{\gamma_d}\bigl[\|\nabla_x N_{r,\varepsilon}\|_2^2\bigr],
+\]
+where $\Phi_{r+1}(q) = \E_{\gamma_d}[N_{r+1}(q,x)^2]$. Multiplying by $\frac{q^r}{(r-1)!}$, integrating over $q \in (0, 1)$, and integrating the left-hand side by parts gives
+\[
+  \int_0^1 \frac{r q^{r-1}}{(r-1)!}\Phi_{r,\varepsilon}(q)\,dq - \frac{1}{(r-1)!}\Phi_{r,\varepsilon}(1)
+  \;\ge\; \frac{r(r-1)}{r+1}\,\LW_{r+1}^{\gamma_d}(F) + \frac{2}{r+1}\int_0^1 \frac{q^r}{(1-q)(r-1)!}\,\E_{\gamma_d}\bigl[\|\nabla_x N_{r,\varepsilon}\|_2^2\bigr]\,dq.
+\]
+Sending $\varepsilon \to 0^+$ (by dominated convergence on the polynomial $F$ on the left and Fatou's lemma on the nonnegative gradient term on the right) and dividing by $r$ proves~(i) for polynomials.
+
+For~(ii) on polynomials, multiplying~(i) by $\frac{2}{r(r-1)}$ gives
+\[
+  \frac{2}{r(r-1)}\LW_r^{\gamma_d}(F) - \frac{2}{r(r+1)}\LW_{r+1}^{\gamma_d}(F) \;\ge\; \frac{2}{r^2(r-1)}\BH_{\gamma_d, r}(F).
+\]
+Summing from $r = 2$ to $m - 1$ telescopes to $\sum_{r=2}^{m-1}\frac{2}{r^2(r-1)}\BH_{\gamma_d,r}(F) + \frac{2}{m(m-1)}\LW_m^{\gamma_d}(F) \le \LW_2^{\gamma_d}(F) \le 16.413\,S_{1,2}^{\gamma_d}(F)$ by \Cref{thm:gauss-bh2}. Since $\frac{1}{m}\BH_{\gamma_d, m}(F) \le \LW_m^{\gamma_d}(F)$ (by~(i) at $r = m$) and $16.413/2 = 8.2065 < 8.207$, both polynomial bounds in~(ii) follow.
+
+To pass from polynomials to arbitrary $F \in H^1(\gamma_d)$, fix $\eta > 0$ and let $F_N^{(\eta)}$ be the degree-$N$ Hermite truncation of $P_\eta F$. Since $P_\eta F$ has exponentially decaying Hermite coefficients, $\partial_j F_N^{(\eta)} \to \partial_j(P_\eta F)$ in $L^2(\gamma_d)$ and $S_{1,2}^{\gamma_d}(F_N^{(\eta)}) \to S_{1,2}^{\gamma_d}(P_\eta F)$. By Jensen's inequality in Mehler's formula, $S_{1,2}^{\gamma_d}(P_\eta F) \le e^{-2\eta} S_{1,2}^{\gamma_d}(F)$. Letting $N \to \infty$ (via Fatou's lemma on $\BH_{\gamma_d,r}$ and $\LW_r^{\gamma_d}$) and then $\eta \to 0^+$ establishes~(i)--(ii) for all $F \in H^1(\gamma_d)$.
+
+Finally, for~(iii), $\BH_{\gamma_d,1}(P_t F) = e^{-2t}\BH_{\gamma_d,1}(F) \le e^{-2t} S_{1,2}^{\gamma_d}(F)$ and $\BH_{\gamma_d,m}(P_t F) = e^{-2mt}\BH_{\gamma_d,m}(F)$ for $m \ge 2$. Summing $\sum_{m=2}^\infty m^2(m-1) x^m = \frac{2x^2(2+x)}{(1-x)^4}$ at $x = e^{-2t}$ gives~(iii).
+\end{proof}
+
+\section{One-Dimensional Gaussian Tensor-Limit Closure and Sharp Lower Bound}\label{sec:1d}
+
+Taking $r$-fold tensor powers $F^{\otimes r}$ in $(\R^{rd}, \gamma_{rd})$ of a smooth unit-$L^2$ function $F \in H^1(\gamma_d)$ with $p_\alpha = c_\alpha^2$, $\mu = I_{\gamma_d}(F) > 0$, and $J = J_{\gamma_d}(F)$ gives the tensor-limit ratio
+\[
+  T_{\gamma_d}(F) \;:=\; \lim_{r \to \infty} \frac{\BH_{\gamma_{rd}}(F^{\otimes r})}{S_{1,2}^{\gamma_{rd}}(F^{\otimes r})}
+  \;=\; \frac{\mu^2}{J^2}\exp\!\left(\frac{H(p) - \E_p[\ln(\alpha!)]}{\mu} - 1\right).
+\]
+(Note that if $\E_p[\ln(\alpha!)] = +\infty$ while $\mu < \infty$, then $H(p) < \infty$ so $T_{\gamma_d}(F) = 0$.) We prove unconditionally that $\sup_{\phi \in H^1(\gamma_1), \|\phi\|_2 = 1} T_{\gamma_1}(\phi) < \infty$—so no one-dimensional tensor power can refute the continuous scale-invariant Bohnenblust--Hille inequality—and exhibit an explicit finite-time shifted-step witness achieving $T_{\gamma_1} > 10.166$.
+
+\emph{Conceptual roadmap.} Two dimension-free lemmas control the two possible blowup regimes of $T_{\gamma_1}(\phi)$. First, applying the OU rotation $Z_\theta = \cos\theta Z + \sin\theta W$ to the signed square $S(Z) = F(Z)|F(Z)|$ (which obeys $|a|a| - b|b|| \ge \frac{1}{2}(a-b)^2$) gives a universal $O(J/\sqrt{k})$ spectral tail bound $T_k(F) = \sum_{|\alpha|\ge k} c_\alpha^2 \le A J/\sqrt{k}$; summation by parts then forces $\E_p[\ln(k!)]/\mu$ to cancel $2\ln(\mu/J)$ identically. Second, when the variance $T_1 = \Var(F)$ is small, combining Gross's Gaussian log-Sobolev inequality with $L^1$-Poincar\'e on the clipped fluctuation $g_\delta$ either forces large mean degree $y = \mu/T_1 \gtrsim \ln(e/T_1)$ or forces $\sqrt{T_1}/J \le 18 e^{3y}$, which cancels the binary-entropy contribution $\ln(1/T_1)/y$ in every regime.
+
+\begin{lemma}[Signed-Square OU Noise-Stability — All $d \ge 1$]\label{lem:signed-sq}
+For every $d \ge 1$ and every $F \in H^1(\gamma_d)$:
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item For every $t > 0$, $\sum_{|\alpha| \ge 1} (1 - e^{-|\alpha|t}) c_\alpha^2 \le 2\sqrt{\frac{2}{\pi}}\arccos(e^{-t})\,J_{\gamma_d}(F)$.
+  \item For every integer $k \ge 1$, the spectral tail $T_k(F) := \sum_{|\alpha| \ge k} c_\alpha^2$ satisfies
+  \[
+    T_k(F) \;\le\; \frac{A}{\sqrt{k}}\,J_{\gamma_d}(F), \qquad A \;:=\; \frac{4}{\sqrt{\pi}(1 - e^{-1})} \;\approx\; 3.570139.
+  \]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+First verify $|a|a| - b|b|| \ge \frac{1}{2}(a - b)^2$ for all $a, b \in \R$: if $ab \ge 0$, then $|a^2 - b^2| = |a-b|(|a|+|b|) \ge (a-b)^2$; if $ab < 0$, then $|a|a| - b|b|| = a^2 + b^2 \ge \frac{1}{2}(a-b)^2$ by $2(a^2+b^2) - (a-b)^2 = (a+b)^2 \ge 0$. Set $S(Z) := F(Z)|F(Z)|$ (so $\nabla S = 2|F|\nabla F$ and $\E[\|\nabla S\|_1] = 2 J_{\gamma_d}(F)$). For independent $Z, W \sim \gamma_d$, $\theta_t := \arccos(e^{-t}) \in (0, \pi/2)$, and $Z_\theta := \cos\theta Z + \sin\theta W$, the pair $(Z_\theta, \widetilde W_\theta)$ with $\widetilde W_\theta := -\sin\theta Z + \cos\theta W$ consists of independent standard $\gamma_d$ vectors for every $\theta$. Hence
+\begin{align*}
+  \sum_{|\alpha| \ge 1} (1 - e^{-|\alpha|t}) c_\alpha^2
+  &\;=\; \frac{1}{2}\E\bigl[(F(Z) - F(Z_{\theta_t}))^2\bigr]
+  \;\le\; \E\bigl[|S(Z) - S(Z_{\theta_t})|\bigr] \\
+  &\;\le\; \int_0^{\theta_t} \sum_{j=1}^d \E[|\partial_j S(Z_\theta)|]\,\E[|\widetilde W_{\theta,j}|]\,d\theta
+  \;=\; 2\sqrt{\frac{2}{\pi}}\,\theta_t\,J_{\gamma_d}(F),
+\end{align*}
+proving~(i) (by polynomial density in $H^1(\gamma_d)$). For~(ii), note $\ln(\cos u) + u^2/2 \le 0$ on $[0, \pi/2)$ (its derivative is $-\tan u + u \le 0$), so $\cos u \le e^{-u^2/2}$ and therefore $\arccos(e^{-t}) \le \sqrt{2t}$ for all $t > 0$. Setting $t = 1/k$ in~(i) and using $1 - e^{-|\alpha|/k} \ge 1 - e^{-1}$ for $|\alpha| \ge k$ yields $T_k(F) \le \frac{4}{\sqrt{\pi}(1-e^{-1})} J_{\gamma_d}(F)/\sqrt{k}$.
+\end{proof}
+
+\begin{lemma}[Adaptive-Clipping Log-Sobolev Lemma — All $d \ge 1$]\label{lem:clip-lsi}
+Let $F \in H^1(\gamma_d)$ satisfy $\|F\|_2 = 1$, $T_1 := \Var_{\gamma_d}(F) \in (0, 1/4]$, $y := I_{\gamma_d}(F)/T_1 \ge 1$, and $L := \ln(e/T_1)$. If $L > 6y + \ln(4e)$, then $\sqrt{T_1}/J_{\gamma_d}(F) \le 18\,e^{3y}$.
+\end{lemma}
+\begin{proof}
+Replacing $F$ with $-F$ if needed, assume $\bar F := \E[F] = \sqrt{1 - T_1} \ge \sqrt{3}/2$. Set $g := F - \bar F$ ($\E[g] = 0$, $\E[g^2] = T_1$, $\E[\|\nabla g\|_2^2] = \mu = y T_1$) and $\delta := \sqrt{T_1}\,e^{3y}$. The hypothesis $L > 6y + \ln(4e)$ implies $\sqrt{T_1} < \delta < 1/2$. Set $W_{>\delta} := \E[g^2\ind_{|g|>\delta}]$ and $W_{\le\delta} := T_1 - W_{>\delta}$.
+
+By Gross's Gaussian log-Sobolev inequality~\cite{Gross1975} and the pointwise bound $u\ln u \ge -1/e$ applied to $u = g^2/T_1$ on $\{|g| \le \delta\}$,
+\[
+  2 y T_1 \;=\; 2\mu \;\ge\; \Ent_{\gamma_d}(g^2) \;\ge\; W_{>\delta}\ln(\delta^2/T_1) - \frac{T_1}{e} \;=\; 6y W_{>\delta} - \frac{T_1}{e},
+\]
+so $2 W_{>\delta} \le \bigl(\frac{2}{3} + \frac{1}{3ey}\bigr)T_1 \le \bigl(\frac{2}{3} + \frac{1}{3e}\bigr)T_1$. On the other hand, let $g_\delta := \max(-\delta, \min(\delta, g))$. By the OU rotation argument of \Cref{lem:signed-sq} on $[0, \pi/2]$, every Lipschitz $h \in H^1(\gamma_d)$ obeys Gaussian $L^1$-Poincar\'e $\E[|h - \E[h]|] \le \E[|h(Z) - h(W)|] \le \sqrt{\frac{\pi}{2}}\,\E[\|\nabla h\|_1]$. Since $|\E[g_\delta]| = |\E[g_\delta - g]| \le \E[|g|\ind_{|g|>\delta}] \le W_{>\delta}/\delta$ and $|F| = |\bar F + g| \ge \frac{\sqrt{3}}{2} - \frac{1}{2} > \frac{1}{3}$ on $\{|g| \le \delta\}$, we have
+\[
+  W_{\le\delta} \;\le\; \delta\,\E[|g_\delta|] \;\le\; \delta\sqrt{\frac{\pi}{2}}\,\E\bigl[\ind_{|g|\le\delta}\|\nabla F\|_1\bigr] + W_{>\delta}
+  \;\le\; 3\sqrt{\frac{\pi}{2}}\,\delta\,J_{\gamma_d}(F) + W_{>\delta}.
+\]
+Substituting $W_{\le\delta} = T_1 - W_{>\delta}$ gives $\frac{1 - e^{-1}}{3} T_1 \le T_1 - 2 W_{>\delta} \le 3\sqrt{\frac{\pi}{2}}\,\sqrt{T_1} e^{3y} J_{\gamma_d}(F)$, whence $\frac{\sqrt{T_1}}{J_{\gamma_d}(F)} \le \frac{9\sqrt{\pi/2}}{1 - e^{-1}}\,e^{3y} \approx 17.845\,e^{3y} \le 18\,e^{3y}$.
+\end{proof}
+
+\begin{theorem}[Unconditional 1D Gaussian Tensor-Limit Closure and Shifted-Step Lower Bound]\label{thm:1d-gauss}
+\begin{enumerate}[nosep,label=(\roman*)]
+  \item Every nonconstant $\phi \in H^1(\gamma_1)$ with $\|\phi\|_2 = 1$ satisfies $T_{\gamma_1}(\phi) \le e^{19.48}$.
+  \item For every piecewise-$\pm 1$ function $f$ on $\R$ with finitely many jumps, $\lim_{t \to 0^+} T_{\gamma_1}(P_t f) = \frac{16 e^\gamma}{\pi} \approx 9.070927$, whereas at finite smoothing the shifted step $P_{0.0054}\sgn(z - 1.97)$ attains $T_{\gamma_1} = 10.166310\dots$ (and $P_{0.005}\sgn(z - 2.0)$ attains $T_{\gamma_1} = 10.163665\dots$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(i), let $p_k = c_k^2$, $T_k = \sum_{j \ge k} p_j$, $\mu = \sum_{k=1}^\infty T_k > 0$, $y = \mu/T_1 \ge 1$, $L = \ln(e/T_1)$, and $q_k = p_k/T_1$ ($k \ge 1$). Assume $\E_p[\ln(k!)] < \infty$ (otherwise $T_{\gamma_1}(\phi) = 0$). We combine two elementary bounds on $\ln T_{\gamma_1}(\phi) = 2\ln(\mu/J) + (H(p) - \E_p[\ln(k!)])/\mu - 1$.
+
+\emph{Bound A (valid for all $\phi$).} By summation by parts, $\E_p[\ln(k!)] = \sum_{k=1}^\infty (\ln k) T_k$. For any real $R \ge 1$, applying \Cref{lem:signed-sq}(ii) on $1 \le k < R$ and monotonicity of $x \mapsto x^{-1/2}\ln(R/x)$ gives
+\[
+  \E_p[\ln(k!)] - \mu\ln R \;\ge\; -A J \sum_{1 \le k < R} \frac{\ln(R/k)}{\sqrt{k}} \;\ge\; -A J \int_0^R \frac{\ln(R/x)}{\sqrt{x}}\,dx \;=\; -4 A J\sqrt{R}.
+\]
+Setting $\sqrt{R} = \frac{\mu}{2AJ}$ when $\mu \ge 2AJ$ (and $R = 1$ when $\mu < 2AJ$) gives unconditionally $2\ln(\mu/J) - \E_p[\ln(k!)]/\mu \le 2\ln(2A) + 2$. Meanwhile, $H(p) = h_e(T_1) + T_1 H(q)$ where $h_e(T_1) \le T_1 L$ (from $(1-t)\ln(1/(1-t)) \le t$) and $H(q) \le y\ln y - (y-1)\ln(y-1) \le \ln(ey) \le y$ by the geometric max-entropy bound, so $H(p)/\mu \le L/y + 1$. Thus
+\[
+  \ln T_{\gamma_1}(\phi) \;\le\; 2\ln(2A) + 2 + \frac{L}{y}.
+\]
+
+\emph{Bound B (valid when $T_1 \le 1/4$ and $L > 6y + \ln(4e)$).} By \Cref{lem:clip-lsi}, $\sqrt{T_1}/J \le 18 e^{3y}$, so $2\ln(\mu/J) = 2\ln y - \ln(1/T_1) + 2\ln(\sqrt{T_1}/J) \le 2\ln y - \ln(1/T_1) + 2\ln 18 + 6y$. Comparing $q$ against the zero-truncated Poisson distribution $r_k = \frac{y^k/k!}{e^y - 1}$ ($k \ge 1$) by Gibbs' inequality gives $H(q) - \E_q[\ln(k!)] \le \ln(e^y - 1) - y\ln y \le y(1 - \ln y)$. Combining with $h_e(T_1)/(y T_1) \le (1 + \ln(1/T_1))/y$ gives
+\[
+  \ln T_{\gamma_1}(\phi) \;\le\; \ln y + 6y + 2\ln 18 + \frac{1}{y} - \left(1 - \frac{1}{y}\right)\ln(1/T_1).
+\]
+
+Now partition all possibilities:
+\begin{itemize}[nosep]
+  \item If $T_1 > 1/4$, then $L < \ln(4e)$ and $y \ge 1$, so Bound~A gives $\ln T_{\gamma_1}(\phi) \le 2\ln(2A) + 2 + \ln(4e) < 8.32$.
+  \item If $T_1 \le 1/4$ and $L \le 7y + \ln(4e)$, then $L/y \le 7 + \ln(4e)$ and Bound~A gives $\ln T_{\gamma_1}(\phi) \le 2\ln(2A) + 9 + \ln(4e) < 15.32$.
+  \item If $T_1 \le 1/4$, $L > 7y + \ln(4e)$, and $y \ge 2$, then $\ln(1/T_1) = L - 1 > 7y + \ln 4$ and Bound~B applies, giving $\ln T_{\gamma_1}(\phi) \le (\ln y - y) + 7 + 2\ln 18 + \frac{1+\ln 4}{2} - \ln 4 < 11.60$ (using $\ln y - y \le -1$).
+  \item If $T_1 \le 1/4$, $L > 7y + \ln(4e)$, and $1 \le y < 2$, then $-(1 - 1/y)\ln(1/T_1) \le 0$ and Bound~B gives $\ln T_{\gamma_1}(\phi) \le \ln 2 + 12 + 2\ln 18 + 1 < 19.48$.
+\end{itemize}
+This proves~(i).
+
+For~(ii), let $F(z) = (P_t\sgn(\cdot - \tau))(z) = \operatorname{erf}\bigl(\frac{\rho z - \tau}{\sqrt{2}\,s}\bigr)$ with $\rho = e^{-t}$ and $s = \sqrt{1 - \rho^2}$. Integration by parts gives exact Hermite coefficients $c_0(F) = 2\Phi(-\tau) - 1$ and $c_k(F) = \frac{2}{\sqrt{k}}\phi(\tau) h_{k-1}(\tau) e^{-kt}$ ($k \ge 1$), while completing the square in $J(F) = \E[|F||F'|]$ yields the exact 1D integral
+\[
+  J(F) \;=\; 2\rho\,\phi(\tau)\,\E_{X \sim \gamma_1}\!\left[\left|\operatorname{erf}\!\left(\frac{\rho X - s\tau}{\sqrt{2}}\right)\right|\right].
+\]
+As $t \to 0^+$, $J(F) \to 2\phi(\tau)\cdot\frac{1}{2} = \phi(\tau)$ (and for $M$ distinct jumps, Mehler cross terms decay exponentially so $J \to \sum_j \phi(\tau_j)$), while $\mu(F) \sim \sqrt{\frac{2}{\pi t}}\sum_j \phi(\tau_j)$, $H(p)/\mu \to 0$, and $\E_p[\ln(k!)]/\mu = -\gamma - 3\ln 2 - \ln t - 1 + o(1)$, giving $\lim_{t\to 0^+} T_{\gamma_1}(P_t f) = 16 e^\gamma / \pi \approx 9.070927$. At finite $t > 0$ with $\tau \neq 0$, both even and odd Hermite modes are excited and $H(p)/\mu > 0$ raises $T_{\gamma_1}$ strictly above the $t \to 0^+$ limit: high-precision evaluation in \texttt{scripts/verify\_constants.py} (cross-checking $\|F\|_2^2$ against direct quadrature to $< 10^{-12}$) certifies $T_{\gamma_1}(P_{0.005}\sgn(z - 2.0)) = 10.163665\dots$ and $T_{\gamma_1}(P_{0.0054}\sgn(z - 1.97)) = 10.166310\dots$.
+\end{proof}
+
+\section{Lean 4 Formalization and Reproducibility}\label{sec:lean}
+
+The discrete hypercube theorems in Sections~\ref{sec:tensor}--\ref{sec:qjump} are completely formalized in Lean~4 (\texttt{v4.33.1}) with Mathlib (\texttt{v4.33.1}), zero \texttt{sorry}, zero external hypotheses, zero custom axioms, and \texttt{\#print axioms} strictly restricted to \texttt{[propext, Classical.choice, Quot.sound]}. \Cref{tab:lean} indexes the primary formal declarations alongside the four local dependency modules included in \texttt{Standalone/}. All numerical constants and continuous Gaussian identities in Sections~\ref{sec:bh234}--\ref{sec:1d} are verified deterministically by the zero-dependency Python~3 script \texttt{scripts/verify\_constants.py}.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ll>{\raggedright\arraybackslash}p{0.48\textwidth}@{}}
+\toprule
+Paper Result & Lean~4 Module & Declaration \\
+\midrule
+\Cref{thm:tensor-id}(i)--(iii) & \texttt{RealBHTensorization.lean} & \texttt{totalInfluence\_le\_Jreal}, \texttt{S12\_tensorProd}, \texttt{real\_tensor\_copies} \\
+\Cref{thm:tensor-fei}(i)--(ii) & \texttt{RealBHTensorization.lean} & \texttt{BH\_lower\_unit}, \texttt{real\_BH\_implies\_real\_FEI}, \texttt{real\_BH\_implies\_boolean\_FEI} \\
+\Cref{thm:bh234}(i)--(ii) & \texttt{RealBH234Unconditional.lean} & \texttt{thm\_real\_BH2\_unconditional}, \texttt{thm\_F2\_biased\_two\_thirds}, \texttt{thm\_F2\_biased\_one\_half} \\
+\Cref{thm:bh234}(iii) & \texttt{RealBH234Unconditional.lean} & \texttt{thm\_real\_BH3\_unconditional}, \texttt{thm\_real\_BH4\_unconditional} \\
+\Cref{thm:sharp-lw2}(i)--(ii) & \texttt{QSharpLW2AndQJump.lean} & \texttt{thm\_biased\_BH2\_sharp\_uniform}, \texttt{thm\_F2\_sharp\_uniform}, \texttt{thm\_LW2\_sharp\_all\_real} \\
+\Cref{lem:pbiased-bonami} & \texttt{QSharpLW2AndQJump.lean} & \texttt{pbiased\_bonami\_24\_onebit}, \texttt{pbiased\_bonami\_24} \\
+\Cref{thm:qjump}(i)--(iii) & \texttt{QSharpLW2AndQJump.lean} & \texttt{thm\_Q\_JUMP\_step}, \texttt{thm\_real\_BH\_m\_quasipoly}, \texttt{thm\_all\_noise\_BH\_finite\_S12} \\
+\bottomrule
+\end{tabular}
+\caption{Primary Lean~4 theorem index (all under namespace \texttt{Standalone.*}). Supporting local modules \texttt{GrossLSICut.lean}, \texttt{HomogeneousDerivativeBounds.lean}, \texttt{NoiseSmoothedConj43AndNonBooleanR11.lean}, and \texttt{BohnenblustHilleAndExactReduction.lean} are bundled in \texttt{Standalone/}.}
+\label{tab:lean}
+\end{table}
+
+{\small
+\begin{thebibliography}{10}
+\setlength{\itemsep}{0pt}
+\setlength{\parskip}{1pt}
+
+\bibitem{Barbosa2026}
+A.~Barbosa, D.~N\'u\~nez-Alarc\'on, D.~Pellegrino, and A.~Raposo~Jr.,
+\emph{Polynomial Bohnenblust--Hille bounds and Hardy--Littlewood inequalities for finite local systems},
+arXiv:2610.15363 (2026).
+
+\bibitem{BayartPellegrino2014}
+F.~Bayart, D.~Pellegrino, and J.~B.~Seoane-Sep\'ulveda,
+\emph{The Bohr radius of the $n$-dimensional polydisk is equivalent to $\sqrt{(\log n)/n}$},
+Adv.\ Math.\ \textbf{264} (2014), 726--746.
+
+\bibitem{Beckner1975}
+W.~Beckner,
+\emph{Inequalities in Fourier analysis},
+Ann.\ of Math.\ (2) \textbf{102} (1975), no.~1, 159--182.
+
+\bibitem{BohnenblustHille1931}
+H.~F.~Bohnenblust and E.~Hille,
+\emph{On the absolute convergence of Dirichlet series},
+Ann.\ of Math.\ (2) \textbf{32} (1931), no.~3, 600--622.
+
+\bibitem{Bonami1970}
+A.~Bonami,
+\emph{\'Etude des coefficients de Fourier des fonctions de $L^p(G)$},
+Ann.\ Inst.\ Fourier (Grenoble) \textbf{20} (1970), no.~2, 335--402.
+
+\bibitem{DefantFrerick2011}
+A.~Defant, L.~Frerick, J.~Ortega-Cerd\`a, M.~Ouna\"ies, and K.~Seip,
+\emph{The Bohnenblust--Hille inequality for homogeneous polynomials is hypercontractive},
+Ann.\ of Math.\ (2) \textbf{174} (2011), no.~1, 485--497.
+
+\bibitem{DefantMastyloPerez2019}
+A.~Defant, M.~Masty{\l}o, and A.~P\'erez,
+\emph{On the Fourier spectrum of functions on boolean cubes},
+Math.\ Ann.\ \textbf{374} (2019), no.~1--2, 653--680.
+
+\bibitem{FriedgutKalai1996}
+E.~Friedgut and G.~Kalai,
+\emph{Every monotone graph property has a sharp threshold},
+Proc.\ Amer.\ Math.\ Soc.\ \textbf{124} (1996), no.~10, 2993--3002.
+
+\bibitem{Gross1975}
+L.~Gross,
+\emph{Logarithmic Sobolev inequalities},
+Amer.\ J.\ Math.\ \textbf{97} (1975), no.~4, 1061--1083.
+
+\bibitem{LoomisWhitney1949}
+L.~H.~Loomis and H.~Whitney,
+\emph{An inequality related to the isoperimetric inequality},
+Bull.\ Amer.\ Math.\ Soc.\ \textbf{55} (1949), no.~10, 961--962.
+
+\bibitem{Nelson1973}
+E.~Nelson,
+\emph{The free Markov field},
+J.\ Funct.\ Anal.\ \textbf{12} (1973), 211--227.
+
+\bibitem{SloteTsengVolberg2026}
+J.~Slote, C.-K.~Tseng, and A.~Volberg,
+\emph{An $m^{2.943}$ Bohnenblust--Hille bound on the Boolean cube},
+arXiv:2609.21144 (2026).
+
+\end{thebibliography}
+}
+
+\end{document}
